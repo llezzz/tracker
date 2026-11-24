@@ -1,7 +1,7 @@
 /* Личный трекер — кэш приложения, чтобы открывалось мгновенно и без сети.
-   При обновлении файлов поменяй CACHE (например, tracker-v14). */
-var CACHE = 'tracker-v14';
-var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
+   При обновлении файлов поменяй CACHE (например, tracker-v18). */
+var CACHE = 'tracker-v20';
+var SHELL = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './docker-one.woff', './igra-sans.woff'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); }));

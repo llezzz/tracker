@@ -13,11 +13,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Lobster&family=Marck+Script&family=Nunito:wght@500;600;700;800;900&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet">
 <title>Трекер</title>
+<script>(function(){try{var t=JSON.parse(localStorage.getItem('theme')||'"auto"');var l=t==='light'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);if(l){document.documentElement.className='light';var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#F6F1EA';var b=document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]');if(b)b.content='default';}}catch(e){}})();</script>
 <style>
 :root{--card:#141416;--card2:#1C1C1E;--line:rgba(255,255,255,.07);--mut:#A1A1AA;--green:#34D399;--pink:#FF4D6D;--gold:#FFC53D;--violet:#A78BFA;--orange:#FB923C;--blue:#60A5FA;--cyan:#22D3EE;--amber:#FBBF24;--disp:Unbounded,Inter,-apple-system,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Шрифты: DOCKER ONE — Вячеслав Кривоносов (2014), Igra Sans — Сергей Годовалов (2015). Файлы лежат рядом с index.html. */
+@font-face{font-family:'Docker One';src:url(docker-one.woff) format('woff');font-display:swap}
+@font-face{font-family:'Igra Sans';src:url(igra-sans.woff) format('woff');font-display:swap}
 html,body{margin:0;background:#000;color:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 body.lock{overflow:hidden}
 button{font-family:inherit;color:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
@@ -99,7 +103,7 @@ input,select,textarea{font-family:inherit;font-size:16px;color:#fff}
 .icb.on{background:#2A2A2E;color:#fff;border-color:rgba(255,255,255,.4)}
 .wd{flex:1;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:#0B0B0C;color:var(--mut);font-size:13px;font-weight:600;padding:0}
 .wd.on{background:#2A2A2E;color:#fff;border-color:rgba(255,255,255,.4)}
-#toast{position:fixed;top:calc(max(env(safe-area-inset-top), 50px) + 10px);left:50%;transform:translate(-50%,-160%);transition:transform .3s ease;z-index:80;background:#1C1C1E;border:1px solid rgba(255,197,61,.45);color:var(--gold);font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast{position:fixed;top:calc(max(env(safe-area-inset-top), 50px) + 10px);left:50%;transform:translate(-50%,-400%);transition:transform .3s ease;z-index:80;background:#1C1C1E;border:1px solid rgba(255,197,61,.45);color:var(--gold);font-weight:700;font-size:15px;padding:10px 18px;border-radius:999px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
 #toast.show{transform:translate(-50%,0)}
 #toast.info{color:#fff;border-color:rgba(255,255,255,.2)}
 #rest{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.85);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease;z-index:75;width:248px;display:flex;flex-direction:column;align-items:center;gap:8px;background:rgba(28,28,30,.96);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(96,165,250,.55);border-radius:32px;padding:18px 16px 16px;box-shadow:0 20px 60px rgba(0,0,0,.65)}
@@ -138,6 +142,59 @@ input,select,textarea{font-family:inherit;font-size:16px;color:#fff}
 .cd.td{border-color:#fff}
 .cd span.dots2{display:flex;gap:3px;height:5px}
 .cd i{width:5px;height:5px;border-radius:50%;display:block}
+/* ---------- светлая тема «Бенто» ---------- */
+html.light{--card:#FFFFFF;--card2:#F1ECE4;--line:#EFE9E0;--mut:#7A7065;--green:#22A877;--pink:#E8466A;--gold:#E0A010;--violet:#8B6CF0;--orange:#EF7D2E;--blue:#3B86F0;--cyan:#12A9C4;--amber:#DE9A0E;--disp:Nunito,Inter,-apple-system,sans-serif}
+html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+.light input,.light select,.light textarea{color:#2B2620}
+.light .h1{font-weight:900;font-size:28px}
+.light .ctitle,.light .sec,.light .stitle,.light .big{font-weight:900}
+.light .card,.light .tile,.light .hb,.light .tk{border-color:transparent}
+.light .rbtn{border-color:transparent;background:#fff}
+.light .bar{background:rgba(43,38,32,.1)}
+.light .chip{background:#fff}
+.light .btn.pri{color:#fff}
+.light .btn.white{background:#2B2620;color:#F6F1EA}
+.light .btn.ghost{background:#fff;border-color:#E4DDD2;color:#2B2620}
+.light .btn.danger{border-color:rgba(232,70,106,.45);color:#D93A5E}
+.light .nav{background:#2B2620;border-color:transparent}
+.light .nav button{color:#CFC6BA}
+.light .day{border-color:transparent;background:#fff;color:#7A7065}
+.light .day b{color:#2B2620}
+.light .day.on{background:#2B2620;border-color:#2B2620;color:#F6F1EA}.light .day.on b{color:#F6F1EA}.light .day.on.has::after{background:#F6F1EA}
+.light .tag{border-color:rgba(43,38,32,.2)}
+.light .add-s{border-color:rgba(34,168,119,.45)}
+.light .ck,.light .tck,.light .cl .bx{border-color:#C9C0B4}
+.light .ck.on,.light .tck.on,.light .cl.on .bx{color:#fff}
+.light .cnt{border-color:rgba(43,38,32,.14)}
+.light .seg{background:#ECE6DD;border-color:transparent}
+.light .seg button.on{background:#fff;color:#2B2620}
+.light .backdrop{background:rgba(43,38,32,.35)}
+.light .sheet{background:#F6F1EA}
+.light .handle{background:#D6CDBF}
+.light .inp{background:#fff;border-color:#E4DDD2}
+.light .inp:focus{border-color:#2B2620}
+.light .gchip{border-color:#E4DDD2}
+.light .sw.on{border-color:#2B2620}
+.light .icb,.light .wd{background:#fff;border-color:#E4DDD2}
+.light .icb.on,.light .wd.on{background:#2B2620;color:#F6F1EA;border-color:#2B2620}
+.light #toast{background:#2B2620;border-color:transparent;color:#FFE89A}
+.light #toast.info{color:#fff}
+.light #rest{background:rgba(255,255,255,.97);border-color:rgba(59,134,240,.5);box-shadow:0 12px 40px rgba(43,38,32,.18)}
+.light #rest button{background:#F1ECE4;color:#2B2620}
+.light .modal{background:rgba(43,38,32,.5)}
+.light .mbox{background:#fff;border-color:rgba(224,160,16,.35)}
+.light .bdg{background:#F6F1EA}
+.light .soon{border-color:rgba(43,38,32,.2)}
+.light .err{background:#FDE7EC;border-color:rgba(232,70,106,.35);color:#B4304F}
+.light .dots i{background:#E4DDD2}.light .dots i.on{background:#2B2620;box-shadow:none}.light .dots i.fu{background:#F1ECE4}.light .dots i.td{outline-color:#7A7065}
+.light .cd{color:#2B2620;background:#fff}.light .cd.sel{background:#E4DDD2}.light .cd.td{border-color:#2B2620}
+/* пастельные плитки */
+.light .grid2>.tile:nth-child(4n+1){background:#FFC9A8}
+.light .grid2>.tile:nth-child(4n+2){background:#D9CCFF}
+.light .grid2>.tile:nth-child(4n+3){background:#BFE8CF}
+.light .grid2>.tile:nth-child(4n+4){background:#FFE89A}
+.light .grid2>.tile .sub,.light .grid2>.tile .mut{color:#4A4137}
+.light .grid2>.tile .bar{background:rgba(43,38,32,.12)}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
@@ -152,13 +209,33 @@ input,select,textarea{font-family:inherit;font-size:16px;color:#fff}
 <input type="file" id="cam" accept="image/*" hidden>
 <script>
 'use strict';
-var VERSION = '3.0';
+var VERSION = '4.0';
 
 /* ---------- хранилище в браузере ---------- */
 var LS = {
   get: function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
   set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
+/* ---------- тема ---------- */
+var THEME = LS.get('theme', 'auto');
+var LMAP = { '#FFFFFF': '#2B2620', '#000000': '#FFFFFF', '#F4F4F5': '#2B2620', '#E4E4E7': '#3D362F', '#2A2A2E': '#ECE6DD', '#26262A': '#EEE8DF', '#2E2E33': '#E4DDD2', '#19191B': '#F1ECE4', '#0B0B0C': '#F6F1EA', '#141416': '#FFFFFF', '#1C1C1E': '#FFFFFF',
+  '#71717A': '#9A9084', '#A1A1AA': '#7A7065', '#52525B': '#C9C0B4', '#1F6F55': '#A8DCC2', '#261D38': '#EEE8FF', '#C4B5FD': '#6B54C9', '#6D5BA8': '#C3B4F5',
+  '#34D399': '#22A877', '#FF4D6D': '#E8466A', '#FFC53D': '#E0A010', '#A78BFA': '#8B6CF0', '#FB923C': '#EF7D2E', '#60A5FA': '#3B86F0', '#22D3EE': '#12A9C4', '#FBBF24': '#DE9A0E',
+  '#FF8FA3': '#D93A5E', '#FFB3C1': '#C2405C', '#2A0E15': '#FDE7EC', '#3A1A21': '#F6D3DA', '#2E1218': '#F9E4E8', '#7A2A3C': '#F3B9C6', '#26090F': '#FFF0F2', '#6B5B8A': '#B4A6D6', '#1A1426': '#ECE6FF' };
+function isLight() { return THEME === 'light' || (THEME === 'auto' && !!window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches); }
+function lmap(v) {
+  return v.replace(/rgba\(\s*255\s*,\s*255\s*,\s*255\s*,/g, 'rgba(43,38,32,').replace(/#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{3})(?![0-9A-Fa-f])/g, function (c, x) {
+    var k = x.toUpperCase(); if (k.length === 3) k = k.charAt(0) + k.charAt(0) + k.charAt(1) + k.charAt(1) + k.charAt(2) + k.charAt(2);
+    return LMAP['#' + k] || c;
+  });
+}
+function TH(h) { return isLight() ? String(h).replace(/(style|fill|stroke)="([^"]*)"/g, function (m, a, v) { return a + '="' + lmap(v) + '"'; }) : h; }
+function applyTheme() {
+  var l = isLight(), root = document.documentElement;
+  root.className = l ? 'light' : '';
+  var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#F6F1EA' : '#000000';
+  var b = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'); if (b) b.content = l ? 'default' : 'black-translucent';
+}
 function emptyState() { return { settings: {}, products: [], food: [], habits: [], checks: [], weights: [], levels: [], tasks: [], tracks: [], workouts: [], exercises: [], steps: [], plan: [] }; }
 var conf = LS.get('tr_conf', { url: '', key: '' });
 var S = LS.get('tr_cache', null) || emptyState();
@@ -452,6 +529,93 @@ function etaShort(e) {
   if (e.done) return 'по тренду цель уже рядом';
   if (e.flat) return 'вес пока не снижается';
   return e.days > 365 ? 'при таком темпе — больше года' : '≈ к ' + dShort(e.date) + (e.date.slice(0, 4) !== today().slice(0, 4) ? ' ' + e.date.slice(0, 4) : '');
+}
+
+/* ---------- сводка дня картинкой ---------- */
+var SNAPF = { docker: 'Docker', brush: 'Кисть', lobster: 'Lobster', marck: 'Marck' };
+function snapDay(D, logo, style) {
+  style = SNAPF[style] ? style : 'docker';
+  var W = 1080, P = 72, tot = dayTot(D), tg = target(D), cor = corridor(), MT = macroT(D);
+  var CR = '#E1D8B9', C2 = 'rgba(225,216,185,.62)', C3 = 'rgba(225,216,185,.38)', LN = 'rgba(225,216,185,.16)', TR = 'rgba(225,216,185,.12)', HOT = '#D98C6A', BG = '#0A0A09';
+  var list = (IX.food[D] || []).slice().sort(function (a, b) { return String(a.added || '') < String(b.added || '') ? -1 : 1; });
+  var meals = MEALS.map(function (m) { return { m: m, items: list.filter(function (f) { return (MEALS.indexOf(f.meal) >= 0 ? f.meal : 'Перекус') === m; }) }; }).filter(function (x) { return x.items.length; });
+  var nItems = list.length, wk = (IX.wk[D] || []).length, lw = IX.w[D], stp = IX.st[D], slp = IX.sl[D];
+  var foot = [];
+  if (lw) foot.push(['вес', fmt(num(lw.weight), 1) + ' кг']);
+  if (stp) foot.push(['шаги', fmt(stp)]);
+  if (wk) foot.push(['тренировка', wk + ' упр.']);
+  if (slp) foot.push(['сон', fmt(slp, 1) + ' ч']);
+  var H = P + 184 + 600 + 50 + meals.length * 112 + nItems * 66 + (foot.length ? 210 : 40) + 40 + P;
+  var c = document.createElement('canvas'); c.width = W; c.height = H;
+  var x = c.getContext('2d'), FD = 'Lora, Georgia, serif', FI = 'italic 600 ', FT = '"Igra Sans", Inter, -apple-system, sans-serif';
+  var path = function (X, Y, w, h, r) { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+  var rr = function (X, Y, w, h, r, col) { path(X, Y, w, h, r); x.fillStyle = col; x.fill(); };
+  var ro = function (X, Y, w, h, r, col) { path(X, Y, w, h, r); x.strokeStyle = col; x.lineWidth = 2; x.stroke(); };
+  var txt = function (t, X, Y, font, col, al) { x.font = font; x.fillStyle = col; x.textAlign = al || 'left'; x.textBaseline = 'alphabetic'; x.fillText(t, X, Y); };
+  /* «кисть»: жирный курсив + обводка тем же цветом с круглыми краями и лёгкий наклон */
+  var bf = function (size) { if (style === 'docker') return '400 ' + Math.round(size * 0.9) + 'px "Docker One", ' + FD; return style === 'lobster' ? '400 ' + Math.round(size * 1.08) + 'px Lobster, ' + FD : (style === 'marck' ? '400 ' + Math.round(size * 1.22) + 'px "Marck Script", ' + FD : 'italic 700 ' + size + 'px ' + FD); };
+  var bk = function (k) { if (style === 'docker') return 0; return style === 'lobster' ? 0.02 : (style === 'marck' ? 0.05 : (k || 0.085)); };
+  var brush = function (t, X, Y, size, col, al, k) {
+    if (style === 'docker') t = String(t).toUpperCase().replace(/[\u00a0\u202f ](?=\d)/g, '\u2009');
+    x.save(); x.translate(X, Y); x.rotate(style === 'brush' ? -0.025 : (style === 'docker' ? 0 : -0.015)); x.font = bf(size); x.textAlign = al || 'left'; x.textBaseline = 'alphabetic';
+    x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = size * bk(k); x.strokeStyle = col; if (bk(k)) x.strokeText(t, 0, 0); x.fillStyle = col; x.fillText(t, 0, 0); x.restore();
+  };
+  var brushW = function (t, size, k) { x.font = bf(size); return x.measureText(style === 'docker' ? String(t).toUpperCase().replace(/[\u00a0\u202f ](?=\d)/g, '\u2009') : t).width + size * bk(k); };
+  var fit = function (t, font, maxW) { x.font = font; if (x.measureText(t).width <= maxW) return t; while (t.length > 1 && x.measureText(t + '…').width > maxW) t = t.slice(0, -1); return t + '…'; };
+  var bar = function (X, Y, w, h, frac, col) { rr(X, Y, w, h, h / 2, TR); rr(X, Y, Math.max(h, Math.min(1, frac) * w), h, h / 2, col); };
+  x.fillStyle = BG; x.fillRect(0, 0, W, H);
+  // шапка: спираль + заголовок
+  var y = P;
+  if (logo) { x.save(); x.globalCompositeOperation = 'lighten'; x.drawImage(logo, W - P - 120, y - 18, 128, 128); x.restore(); }
+  brush('рацион', P + 4, y + 66, 84, CR);
+  txt(WDF[wd(D)].toLowerCase() + ', ' + dLongY(D) + (isGymDay(D) ? '  ·  день тренировки' : ''), P, y + 128, '400 32px ' + FT, C2);
+  y += 184;
+  // калории
+  var cardH = 600; ro(P - 24, y, W - 2 * P + 48, cardH, 44, LN);
+  var yy = y + 150, left = tg - tot.kcal, over = tot.kcal > tg + cor, inC = tot.n && Math.abs(left) <= cor;
+  brush(fmt(tot.kcal), P + 18, yy, 132, CR, 'left', 0.07);
+  var kw = brushW(fmt(tot.kcal), 132, 0.07);
+  txt('из ' + fmt(tg) + ' ккал', P + 16 + kw + 22, yy, '400 36px ' + FT, C2);
+  yy += 62;
+  txt(inC ? 'в коридоре  ·  +15 XP' : (left > 0 ? 'осталось ' + fmt(left) + ' ккал' : 'больше нормы на ' + fmt(-left) + ' ккал'), P + 16, yy, '500 34px ' + FT, over ? HOT : CR);
+  yy += 36; bar(P + 16, yy, W - 2 * P - 32, 18, tot.kcal / tg, over ? HOT : CR);
+  yy += 44;
+  [['белки', tot.p, MT.P, '#A3C99A'], ['жиры', tot.f, MT.F, '#E7B65F'], ['углеводы', tot.c, MT.C, '#8DB3DA']].forEach(function (m, i) {
+    yy += 52; x.beginPath(); x.arc(P + 24, yy - 11, 9, 0, 6.3); x.fillStyle = m[3]; x.fill();
+    txt(m[0], P + 46, yy, '500 32px ' + FT, m[3]);
+    var hi = m[1] > m[2] * 1.1 && i > 0;
+    txt(fmt(Math.round(m[1])) + ' / ' + fmt(m[2]) + ' г', W - P - 16, yy, '600 32px ' + FT, hi ? HOT : CR, 'right');
+    yy += 18; bar(P + 16, yy, W - 2 * P - 32, 12, m[1] / (m[2] || 1), hi ? HOT : m[3]);
+    yy += 22;
+  });
+  y += cardH + 50;
+  // приёмы пищи
+  meals.forEach(function (ml, k) {
+    var sum = ml.items.reduce(function (a, f) { return a + num(f.kcal); }, 0);
+    y += 64; brush(ml.m.toLowerCase(), P + 2, y, 50, CR); txt(fmt(sum) + ' ккал', W - P, y, '500 32px ' + FT, C2, 'right');
+    y += 16;
+    ml.items.forEach(function (f) {
+      y += 60;
+      var g = num(f.grams) > 0 ? fmt(num(f.grams)) + ' г' : '';
+      x.font = '400 30px ' + FT; var gw = g ? x.measureText(g).width + 20 : 0;
+      var nm = fit(String(f.name || 'Без названия'), '400 34px ' + FT, W - 2 * P - 160 - gw);
+      txt(nm, P, y, '400 34px ' + FT, CR); x.font = '400 34px ' + FT; var nw = x.measureText(nm).width;
+      if (g) txt(g, P + nw + 16, y, '400 30px ' + FT, C3);
+      txt(fmt(num(f.kcal)), W - P, y, '500 34px ' + FT, CR, 'right');
+    });
+    y += 34; if (k < meals.length - 1) { x.fillStyle = LN; x.fillRect(P, y, W - 2 * P, 2); }
+  });
+  if (!meals.length) { y += 70; txt('за этот день еды нет', P, y, '400 34px ' + FT, C2); }
+  if (foot.length) {
+    y += 46; var bw = (W - 2 * P - (foot.length - 1) * 20) / foot.length;
+    foot.forEach(function (f, i) {
+      var bx = P + i * (bw + 20); ro(bx, y, bw, 136, 36, LN);
+      txt(f[0], bx + 30, y + 52, '400 28px ' + FT, C2); brush(f[1], bx + 30, y + 110, foot.length > 3 ? 38 : 46, CR, 'left', 0.06);
+    });
+    y += 136;
+  }
+  txt('llezzz.github.io/tracker', W / 2, H - P + 20, '400 24px ' + FT, C3, 'center');
+  return c;
 }
 
 /* ---------- график по упражнению ---------- */
@@ -792,7 +956,7 @@ function syncLine() {
   else t = 'Ещё не синхронизировано';
   return '<button class="sync" data-a="syncNow">' + ic('sync', 16) + '<span>' + t + '</span></button>';
 }
-function renderSync() { var el = $('syncbox'); if (el) el.innerHTML = syncLine(); }
+function renderSync() { var el = $('syncbox'); if (el) el.innerHTML = TH(syncLine()); }
 
 /* ---------- всплывашки ---------- */
 var toastT = null;
@@ -800,7 +964,7 @@ function toast(msg, info) {
   var el = $('toast'); el.textContent = msg; el.className = info ? 'info show' : 'show';
   clearTimeout(toastT); toastT = setTimeout(function () { el.className = info ? 'info' : ''; }, 1900);
 }
-function modal(html) { $('modal-root').innerHTML = '<div class="modal" data-a="closeModal"><div class="mbox">' + html + '</div></div>'; }
+function modal(html) { $('modal-root').innerHTML = TH('<div class="modal" data-a="closeModal"><div class="mbox">' + html + '</div></div>'); }
 function saveStats(r) {
   if (!conf.url) return;
   var L = lvlInfo(r.xp), want = { stat_xp: r.xp, stat_level: L.n, stat_name: lname(L.n), stat_next: L.hi, stat_streak: r.streak }, diff = false;
@@ -840,20 +1004,22 @@ function act(fn) {
 /* ---------- экраны ---------- */
 function render() {
   var app = $('app');
-  if (!conf.url || !conf.key) { app.innerHTML = vConnect(); return; }
+  if (!conf.url || !conf.key) { app.innerHTML = TH(vConnect()); return; }
   var r = calc(), h;
   if (UI.tab === 'food') h = vFood(r);
   else if (UI.tab === 'habits') h = vHabits(r);
   else if (UI.tab === 'fit') h = vFit(r);
   else if (UI.tab === 'more') h = vMore(r);
   else h = vHome(r);
-  app.innerHTML = h + '<div id="syncbox">' + syncLine() + '</div>' + vNav();
+  app.innerHTML = TH(h + '<div id="syncbox">' + syncLine() + '</div>') + vNav();
 }
+var PAST = { home: '#FFC9A8', food: '#BFE8CF', habits: '#FFE89A', fit: '#D9CCFF', more: '#FFC9A8' };
 function vNav() {
   var tabs = [['home', 'grid', 'Главная', '#FFFFFF'], ['food', 'food', 'Рацион', '#34D399'], ['habits', 'habits', 'Привычки', '#FF4D6D'], ['fit', 'gym', 'Фитнес', '#FFFFFF'], ['more', (UI.more === 'tasks' || noMusic()) ? 'task' : 'music', noMusic() ? 'Задачи' : 'Музыка и задачи', (UI.more === 'tasks' || noMusic()) ? '#FB923C' : '#A78BFA']];
   return '<nav class="nav" aria-label="Разделы">' + tabs.map(function (t) {
     var on = UI.tab === t[0];
-    return '<button data-a="tab" data-v="' + t[0] + '" aria-label="' + t[2] + '"' + (on ? ' aria-current="page" style="background:' + t[3] + ';color:#000"' : '') + '>' + ic(t[1], 24) + '</button>';
+    var bg = isLight() ? PAST[t[0]] : t[3];
+    return '<button data-a="tab" data-v="' + t[0] + '" aria-label="' + t[2] + '"' + (on ? ' aria-current="page" style="background:' + bg + ';color:' + (isLight() ? '#2B2620' : '#000') + '"' : '') + '>' + ic(t[1], 24) + '</button>';
   }).join('') + '</nav>';
 }
 
@@ -961,6 +1127,7 @@ function vFood() {
     h += '</div>';
   });
   h += '</div>';
+  if (list.length) h += '<button class="btn ghost" data-a="daySnap" data-v="' + D + '">' + ic('cam', 20) + 'Сводка дня картинкой</button>';
   var mx = tg * 1.3, inWeek = 0, bars = '';
   for (i = 0; i < 7; i++) { var dd = addD(mon, i); mx = Math.max(mx, dayTot(dd).kcal); }
   for (i = 0; i < 7; i++) {
@@ -1398,6 +1565,7 @@ function renderSheet() {
       '<div class="field"><label>Движение</label><div class="seg">' + [[1.2, 'Мало'], [1.375, '1–3 трен.'], [1.55, '3–5 трен.']].map(function (a) { return '<button data-a="sAct" data-v="' + a[0] + '" class="' + (num(d.activity) === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="f2">' + fld('Стартовый вес', 'startWeight', d.startWeight, DEC) + fld('Цель, кг', 'goalWeight', d.goalWeight, DEC) + fld('Шагов в день', 'stepsGoal', d.stepsGoal, 'inputmode="numeric"') + '</div>' +
       '<div class="field"><label>Раздел «Музыка»</label><div class="seg"><button data-a="sMus" data-v="нет" class="' + (d.hideMusic === 'да' ? '' : 'on') + '">Показывать</button><button data-a="sMus" data-v="да" class="' + (d.hideMusic === 'да' ? 'on' : '') + '">Скрыть</button></div></div>' +
+      '<div class="field"><label>Тема</label><div class="seg">' + [['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(function (a) { return '<button data-a="sTheme" data-v="' + a[0] + '" class="' + (THEME === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div></div>' +
       '<span class="lbl">Питание</span>' +
       '<div class="f2">' + fld('Норма, ккал', 'kcal', d.kcal, 'inputmode="numeric"') + fld('Коридор, ± ккал', 'corridor', d.corridor, 'inputmode="numeric"') +
       fld('Белки, г', 'protein', d.protein, 'inputmode="numeric"') + fld('Жиры, г', 'fat', d.fat, 'inputmode="numeric"') + fld('Углеводы, г', 'carbs', d.carbs, 'inputmode="numeric"') + fld('В дни зала, ккал', 'kcalGym', d.kcalGym, 'inputmode="numeric" placeholder="как обычно"') + '</div>' +
@@ -1450,6 +1618,10 @@ function renderSheet() {
       fld('Заметка', 'note', d.note, 'autocomplete="off" placeholder="жанр, с кем, ссылка"') +
       '<button class="btn" style="background:var(--violet);color:#000" data-a="trSave">Сохранить</button>' +
       (d.id ? '<button class="btn danger" data-a="trDel">' + ic('trash', 18) + 'Удалить трек</button>' : '');
+  } else if (s.type === 'snap') {
+    h = sheetHead('Сводка дня') + '<div class="seg">' + Object.keys(SNAPF).map(function (k) { return '<button data-a="snapFont" data-v="' + k + '" class="' + (d.sty === k ? 'on' : '') + '">' + SNAPF[k] + '</button>'; }).join('') + '</div>' + '<img src="' + d.url + '" alt="Сводка рациона за ' + dLong(d.date) + '" style="width:100%;border-radius:18px;border:1px solid var(--line)">' +
+      (d.canShare ? '<button class="btn white" data-a="snapShare">Поделиться</button>' : '') +
+      '<span class="sub" style="font-size:13px;text-align:center">' + (d.canShare ? 'Или нажми на картинку и удерживай — «Сохранить в Фото».' : 'Нажми на картинку и удерживай — «Сохранить в Фото» или «Поделиться».') + '</span>';
   } else if (s.type === 'exchart') {
     var hs = exHist(d.name), useW = hs.some(function (x) { return x.W > 0; });
     var f0 = hs[0], fl = hs[hs.length - 1], bi = 0;
@@ -1559,7 +1731,7 @@ function renderSheet() {
         '<button class="btn pri" data-a="phSend">' + ic('cam', 20) + 'Распознать</button>';
     }
   }
-  $('sheet-root').innerHTML = '<div class="backdrop" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true">' + h + '</div>';
+  $('sheet-root').innerHTML = TH('<div class="backdrop" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true">' + h + '</div>');
 }
 function phCalc(x) {
   var k = num(x.grams) > 0 && x.g0 > 0 ? num(x.grams) / x.g0 : 1;
@@ -1666,7 +1838,7 @@ var A = {
     var item = { id: uid(), date: d.date, meal: d.meal, name: f.name, grams: f.grams, kcal: num(f.kcal), p: num(f.p), f: num(f.f), c: num(f.c), src: f.src || 'вручную', added: new Date().toISOString() };
     closeSheet(); act(function () { push({ op: 'food.save', item: item, isNew: true }); });
   },
-  gset: function (el) { UI.sheet.data.grams = el.dataset.v; $('fg').value = el.dataset.v; $('fres').innerHTML = gramsRes(); },
+  gset: function (el) { UI.sheet.data.grams = el.dataset.v; $('fg').value = el.dataset.v; $('fres').innerHTML = TH(gramsRes()); },
   saveFood: function () {
     var d = UI.sheet.data, c = gramsCalc(d);
     if (!(c.g > 0)) { toast('Укажи, сколько грамм', true); return; }
@@ -1851,6 +2023,24 @@ var A = {
     openSheet('sets', { date: d.date, name: name, last: last, plan: pl, sets: sets });
   },
   exPick: function (el) { A.exOpen(el.dataset.v); },
+  daySnap: function (el) {
+    var D = el.dataset.v || (UI.sheet && UI.sheet.type === 'snap' ? UI.sheet.data.date : today()), sty = LS.get('tr_snapf', 'docker'), logo = new Image(), go = function () {
+      var c = snapDay(D, logo.complete && logo.naturalWidth ? logo : null, sty), url = c.toDataURL('image/png');
+      c.toBlob(function (b) {
+        var file = null; try { file = new File([b], 'racion-' + D + '.png', { type: 'image/png' }); } catch (e) {}
+        var can = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
+        openSheet('snap', { date: D, url: url, file: file, canShare: can, sty: sty });
+      }, 'image/png');
+    };
+    var ready = function () {
+      if (!document.fonts || !document.fonts.load) { go(); return; }
+      var fam = sty === 'lobster' ? '40px Lobster' : (sty === 'marck' ? '40px "Marck Script"' : (sty === 'brush' ? 'italic 700 40px Lora' : '40px "Docker One"'));
+      Promise.all([document.fonts.load(fam, 'РАЦИОН'), document.fonts.load('40px "Igra Sans"', 'рацион 1'), document.fonts.ready]).then(go, go);
+    };
+    logo.onload = ready; logo.onerror = ready; logo.src = 'icon-192.png';
+  },
+  snapFont: function (el) { LS.set('tr_snapf', el.dataset.v); A.daySnap({ dataset: { v: UI.sheet.data.date } }); },
+  snapShare: function () { var d = UI.sheet.data; if (d.file && navigator.share) navigator.share({ files: [d.file], title: 'Рацион ' + dLong(d.date) }).catch(function () {}); },
   exChart: function (el) { var back = UI.sheet && UI.sheet.type === 'sets' ? UI.sheet : null; openSheet('exchart', { name: el.dataset.v, back: back }); },
   planEdit: function (el) {
     if (!srvAt(2.7)) { toast('Сначала обнови сервер до 2.7', true); return; }
@@ -1989,6 +2179,7 @@ var A = {
   },
   /* настройки */
   sMus: function (el) { UI.sheet.data.hideMusic = el.dataset.v; renderSheet(); },
+  sTheme: function (el) { THEME = el.dataset.v; LS.set('theme', THEME); applyTheme(); render(); renderSheet(); },
   sSex: function (el) { UI.sheet.data.sex = el.dataset.v; renderSheet(); },
   sAct: function (el) { UI.sheet.data.activity = +el.dataset.v; renderSheet(); },
   recalc: function () {
@@ -2032,14 +2223,14 @@ document.addEventListener('input', function (e) {
   if (el.dataset.pi) {
     var it = UI.sheet.data.items[+el.dataset.i]; if (!it) return;
     it[el.dataset.pi] = el.value;
-    if (el.dataset.pi === 'grams') { $('ph-k-' + el.dataset.i).textContent = fmt(phCalc(it).kcal) + ' ккал'; $('ph-tot').innerHTML = phTotal(); }
+    if (el.dataset.pi === 'grams') { $('ph-k-' + el.dataset.i).textContent = fmt(phCalc(it).kcal) + ' ккал'; $('ph-tot').innerHTML = TH(phTotal()); }
     return;
   }
   if (el.dataset.s) { var row = UI.sheet.data.sets[+el.dataset.i]; if (row) row[el.dataset.s] = el.value; return; }
   if (el.dataset.pe) { var pr = UI.sheet.data.rows[+el.dataset.i]; if (pr) { pr[el.dataset.pe] = el.value; if (el.dataset.pe === 'day') renderSheet(); } return; }
-  if (el.dataset.in === 'eq') { UI.sheet.data.q = el.value; $('elist').innerHTML = exList(el.value); }
-  if (el.dataset.in === 'fq') { UI.sheet.data.q = el.value; $('flist').innerHTML = prodList(el.value); }
-  if (el.dataset.in === 'fg') { UI.sheet.data.grams = el.value; $('fres').innerHTML = gramsRes(); }
+  if (el.dataset.in === 'eq') { UI.sheet.data.q = el.value; $('elist').innerHTML = TH(exList(el.value)); }
+  if (el.dataset.in === 'fq') { UI.sheet.data.q = el.value; $('flist').innerHTML = TH(prodList(el.value)); }
+  if (el.dataset.in === 'fg') { UI.sheet.data.grams = el.value; $('fres').innerHTML = TH(gramsRes()); }
 });
 document.addEventListener('change', function (e) {
   var el = e.target;
@@ -2063,6 +2254,8 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 setInterval(function () { if (!document.hidden && Q.length) scheduleSync(100); }, 30000);
 window.addEventListener('error', function (e) { toast('Ошибка: ' + (e.message || e), true); });
 
+applyTheme();
+if (window.matchMedia) { var mqL = matchMedia('(prefers-color-scheme: light)'), onMq = function () { if (THEME === 'auto') { applyTheme(); render(); if (UI.sheet) renderSheet(); } }; if (mqL.addEventListener) mqL.addEventListener('change', onMq); else if (mqL.addListener) mqL.addListener(onMq); }
 if (UI.tab === 'food') UI.foodDate = today();
 render();
 if (conf.url && conf.key) sync();
