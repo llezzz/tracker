@@ -207,6 +207,8 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 .femo{width:38px;height:38px;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
 .ftxt{display:flex;flex-direction:column;gap:2px;min-width:0;flex-grow:1}.ftxt b{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .achip{border:none;color:inherit}.light .achip{background:#F1ECE4}
+.fhero{background:linear-gradient(135deg,rgba(255,197,61,.17),rgba(255,197,61,.03));border-color:rgba(255,197,61,.38)}
+.light .fhero{background:#FFE3A8;border-color:transparent}.light .fhero .achip{background:rgba(255,255,255,.7)}
 .fchips{display:flex;flex-wrap:wrap;gap:8px}.fchip{min-height:38px;border-radius:19px;border:1px solid var(--line);background:transparent;color:inherit;padding:0 12px;font-size:14px;font-weight:600}
 .fchip.on{background:var(--gold);border-color:var(--gold);color:#000}
 .light .fchip{background:#fff;border-color:#E4DDD2}.light .fchip.on{background:#FFE3A8;border-color:#E0A010;color:#2B2620}
@@ -230,7 +232,7 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 <input type="file" id="pdfpick" accept="application/pdf,.pdf" hidden>
 <script>
 'use strict';
-var VERSION = '4.12';
+var VERSION = '4.13';
 
 /* ---------- хранилище в браузере ---------- */
 var LS = {
@@ -299,6 +301,8 @@ var IC = {
   habits: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   gym: '<path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/>',
   music: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M3 3l18 18"/><path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.1M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.3"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
   wallet: '<path d="M19 7V5a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2"/><path d="M3 6v12a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-3"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -1048,21 +1052,28 @@ function fRow(x) {
 function vMoney() {
   var h = '<div class="hdr"><h1 class="h1">Деньги</h1><button class="rbtn fill" style="background:var(--gold)" data-a="finNew" data-v="расход" aria-label="Новая трата">' + ic('plus', 22, 2.4) + '</button></div>';
   if (!srvAtLeast('2.14')) return h + oldCard();
-  var sub = UI.finSub === 'loans' ? 'loans' : 'over';
-  h += '<div class="seg"><button data-a="finSub" data-v="over" class="' + (sub === 'over' ? 'on' : '') + '">Обзор</button><button data-a="finSub" data-v="loans" class="' + (sub === 'loans' ? 'on' : '') + '">Кредиты</button></div>';
+  var sub = UI.finSub === 'loans' || UI.finSub === 'deps' ? UI.finSub : 'over';
+  h += '<div class="seg">' + [['over', 'Обзор'], ['loans', 'Кредиты'], ['deps', 'Депозиты']].map(function (t) { return '<button data-a="finSub" data-v="' + t[0] + '" class="' + (sub === t[0] ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>';
   if (sub === 'loans') return h + (srvAtLeast('2.16') ? vLoans() : oldCard());
+  if (sub === 'deps') return h + (srvAtLeast('2.18') ? vDeps() : oldCard());
   var m = finMonth(), stt = finStats(m), bal = finBal(), A2 = accs(), tot = 0, mi = +m.slice(5, 7) - 1;
   A2.forEach(function (a) { tot += bal[String(a.id)] || 0; });
+  // главный баланс
+  var hide = LS.get('tr_hidebal', false), mStart = finMonthAdd(today().slice(0, 7), 0) + '-01', b0 = finBal(addD(mStart, -1)), tot0 = 0;
+  A2.forEach(function (a) { tot0 += b0[String(a.id)] || 0; });
+  var dl = tot - tot0;
+  h += '<div class="card fhero" style="display:flex;flex-direction:column;gap:6px"><div class="row"><span class="lbl">Сейчас на счетах</span><button class="x" data-a="hideBal" aria-label="' + (hide ? 'Показать' : 'Скрыть') + ' сумму" style="width:34px;height:34px">' + ic(hide ? 'eyeoff' : 'eye', 18) + '</button></div>' +
+    '<span class="disp" style="font-size:44px;font-weight:800;letter-spacing:-1px;line-height:1.05;color:' + (tot < 0 ? 'var(--pink)' : 'inherit') + '">' + (hide ? '••••• ₸' : (tot < 0 ? '−' : '') + tg(Math.abs(tot))) + '</span>' +
+    (hide ? '' : '<span style="font-size:14px;font-weight:700;color:' + (dl >= 0 ? 'var(--green)' : 'var(--pink)') + '">' + (dl >= 0 ? '▲ +' : '▼ −') + tg(Math.abs(dl)) + ' <span class="sub" style="font-weight:400">с 1 ' + MG[+mStart.slice(5, 7) - 1] + '</span></span>') +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + A2.map(function (a) { var b = bal[String(a.id)] || 0; return '<button class="chip achip" data-a="accEdit" data-v="' + esc(a.id) + '"><span>' + esc(a.name) + (lc(a.goal) === 'да' ? ' 🐷' : '') + '</span><b style="color:' + (b < 0 ? 'var(--pink)' : 'inherit') + '">' + (hide ? '•••' : tg(b)) + '</b></button>'; }).join('') +
+    '<button class="chip achip" data-a="accEdit" data-v="">+ счёт</button></div></div>';
+  // итоги месяца
   h += '<div class="row" style="padding:0 4px"><button class="x" data-a="finMon" data-v="-1" aria-label="Прошлый месяц">‹</button><b style="font-size:16px">' + MONTHS[mi] + ' ' + m.slice(0, 4) + '</b><button class="x" data-a="finMon" data-v="1" aria-label="Следующий месяц"' + (m >= today().slice(0, 7) ? ' disabled style="opacity:.3"' : '') + '>›</button></div>';
-  // итоги месяца + счета
   var net = stt.inc - stt.exp;
   h += '<div class="card" style="display:flex;flex-direction:column;gap:14px"><div class="fsum">' +
     '<div><span class="lbl">Доходы</span><b style="color:var(--green)">+' + tg(stt.inc) + '</b></div>' +
     '<div><span class="lbl">Расходы</span><b style="color:var(--pink)">−' + tg(stt.exp) + '</b></div>' +
-    '<div><span class="lbl">Итог</span><b>' + (net >= 0 ? '+' : '−') + tg(Math.abs(net)) + '</b></div></div>' +
-    '<div style="display:flex;flex-wrap:wrap;gap:8px">' + A2.map(function (a) { var b = bal[String(a.id)] || 0; return '<button class="chip achip" data-a="accEdit" data-v="' + esc(a.id) + '"><span>' + esc(a.name) + (lc(a.goal) === 'да' ? ' 🐷' : '') + '</span><b style="color:' + (b < 0 ? 'var(--pink)' : 'inherit') + '">' + tg(b) + '</b></button>'; }).join('') +
-    '<button class="chip achip" data-a="accEdit" data-v="">+ счёт</button></div>' +
-    '<span class="sub" style="font-size:12px">Всего на счетах: ' + tg(tot) + ' · балансы считаются от начальных остатков</span></div>';
+    '<div><span class="lbl">Итог</span><b>' + (net >= 0 ? '+' : '−') + tg(Math.abs(net)) + '</b></div></div></div>';
   // кнопки
   h += '<div class="fbtns"><button class="btn ghost" data-a="finNew" data-v="расход">− Трата</button><button class="btn ghost" data-a="finNew" data-v="доход">+ Доход</button><button class="btn ghost" data-a="finNew" data-v="перевод">⇄ Перевод</button><button class="btn ghost" data-a="stmtOpen">📄 Выписка</button></div>';
   // цель
@@ -1238,8 +1249,8 @@ function bankColor(b) { for (var i = 0; i < BANKS.length; i++) if (lc(BANKS[i][0
 function loansAll() { return (S.loans || []).filter(function (l) { return has(l.id) && lc(l.active) !== 'нет'; }); }
 function loanInfo(l) {
   var T = today(), m = T.slice(0, 7), paid = finRows().filter(function (x) { return String(x.loan) === String(l.id); });
-  var total = num(l.total), done = num(l.pre) + paid.length, fin = total > 0 && done >= total;
-  var start = isDate(l.start) ? l.start : '0000-00-00', due = loanDueIn(l, m), paidNow = paid.some(function (x) { return x.date.slice(0, 7) === m; });
+  var total = num(l.total), done = num(l.pre) + paid.filter(function (x) { return x.src !== 'досрочка'; }).length, fin = total > 0 && done >= total;
+  var start = isDate(l.start) ? l.start : '0000-00-00', due = loanDueIn(l, m), paidNow = paid.some(function (x) { return x.date.slice(0, 7) === m && x.src !== 'досрочка'; });
   if (paidNow || due < start) due = loanDueIn(l, ymAdd(m, 1));
   var left = total > 0 ? Math.max(0, total - done) : 0;
   var days = Math.round((pd(due) - pd(T)) / 864e5);
@@ -1257,8 +1268,9 @@ function loanStatus(x) {
 }
 function vLoans() {
   var L = loansAll().map(loanInfo), act = L.filter(function (x) { return !x.fin; });
+  var cards = L;
   var h = '';
-  if (!L.length) return h + '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:17px">Кредитов пока нет</b><span class="sub" style="line-height:1.5">Добавь кредит, рассрочку или Kaspi Red: платёж в месяц и день платежа. Трекер покажет ближайший платёж, сколько осталось и когда закроешь, а бот напомнит накануне.</span><button class="btn white" data-a="loanEdit" data-v="">+ Добавить кредит</button></div>';
+  if (!cards.length && !L.length) return h + '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:17px">Кредитов пока нет</b><span class="sub" style="line-height:1.5">Добавь кредит, рассрочку или Kaspi Red: платёж в месяц и день платежа. Трекер покажет ближайший платёж, сколько осталось и когда закроешь, а бот напомнит накануне.</span><button class="btn white" data-a="loanEdit" data-v="">+ Добавить кредит</button></div>';
   var month = 0, rest = 0, noTerm = 0, end = '', next = null, byBank = {};
   act.forEach(function (x) {
     month += x.pay; if (x.total > 0) { rest += x.rest; if (!end || x.end > end) end = x.end; } else noTerm++;
@@ -1276,7 +1288,7 @@ function vLoans() {
         '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:1px"><b style="font-size:16px;white-space:nowrap">' + tg(g.pay) + '</b><span style="font-size:12px;font-weight:600;color:' + st2[1] + ';white-space:nowrap">' + (g.paidAll ? st2[0] : (g.left < g.pay ? 'ещё ' + tg(g.left) : st2[0])) + '</span></div></div>';
     }).join('') + '</div>' +
     (rest ? '<span class="sub" style="font-size:13px;line-height:1.45">Осталось выплатить ' + tg(rest) + (noTerm ? ' (без кредитов без срока)' : '') + (end ? ' · последний платёж: ' + ymLong(end) : '') + '</span>' : '') + '</div>';
-  h += L.sort(function (a, b) { return (a.fin - b.fin) || cmp(a.due, b.due); }).map(function (x) {
+  h += cards.sort(function (a, b) { return (a.fin - b.fin) || cmp(a.due, b.due); }).map(function (x) {
     var stt = loanStatus(x), canPay = !x.fin && !x.paidNow;
     return '<div class="card" style="display:flex;flex-direction:column;gap:10px' + (x.fin ? ';opacity:.6' : '') + '">' +
       '<button class="row" data-a="loanEdit" data-v="' + esc(x.l.id) + '" style="background:none;border:none;padding:0;color:inherit;text-align:left;width:100%"><div style="display:flex;flex-direction:column;gap:2px;min-width:0"><b style="font-size:17px;display:flex;align-items:center;gap:8px">' + bankIcon(bankOf(x.l), 24) + esc(x.l.name) + '</b><span class="sub" style="font-size:13px">' + esc(bankOf(x.l)) + ' · ' + tg(x.pay) + ' в месяц · ' + num(x.l.day) + '-го</span></div><span style="font-size:13px;font-weight:700;color:' + stt[1] + ';text-align:right">' + stt[0] + '</span></button>' +
@@ -1296,6 +1308,46 @@ function loanSheet(d) {
     '<span class="sub" style="font-size:13px;line-height:1.45">«Всего платежей» — срок в месяцах (рассрочка на 12 месяцев → 12). «Уже оплачено» — сколько платежей внесено до того, как начал вести здесь. Можно завести один кредит на банк с общим ЕП — например «Kaspi», 150 000 ₸, без срока.</span>' +
     '<div class="field"><label>С какого счёта платишь</label><div class="fchips">' + accs().map(function (a) { return '<button class="fchip' + (String(d.acc) === String(a.id) ? ' on' : '') + '" data-a="loanAcc" data-v="' + esc(a.id) + '">' + esc(a.name) + '</button>'; }).join('') + '</div></div>' +
     '<button class="btn white" data-a="loanSave">Сохранить</button>' + (d.id ? '<button class="btn danger" data-a="loanHide">' + (d.finished ? 'Убрать из списка' : 'Закрыть кредит досрочно') + '</button>' : '');
+}
+
+/* ---------- депозиты: это счета с типом «депозит» (или со словом «депозит» в названии) ---------- */
+function isDep(a) { return lc(a.kind) === 'депозит' || (!has(a.kind) && /депозит|вклад/.test(lc(a.name))); }
+function depsAll() { return accs().filter(isDep); }
+function depBank(a) { var b = String(a.bank || '').trim(); return b || bankOf({ name: a.name, acc: a.id }); }
+/* сколько будет через n месяцев при ставке r% годовых, ежемесячной капитализации и пополнении add в месяц */
+function depFuture(B, rate, n, add) { var r = num(rate) / 1200, x = B; for (var i = 0; i < n; i++) x = x * (1 + r) + (add || 0); return Math.round(x); }
+function vDeps() {
+  var D = depsAll(), bal = finBal(), sum = 0, mInt = 0, yr = 0;
+  if (!D.length) return '<div class="card" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:17px">🏦 Депозитов пока нет</b><span class="sub" style="line-height:1.5">Добавь депозит: банк, сколько на нём сейчас и ставку. Покажу, сколько он приносит в месяц и сколько будет через год.</span><button class="btn white" data-a="depEdit" data-v="">+ Добавить депозит</button></div>';
+  D.forEach(function (a) { var b = bal[String(a.id)] || 0; sum += b; mInt += b * num(a.rate) / 1200; yr += depFuture(b, a.rate, 12, 0); });
+  var h = '<div class="card fhero" style="display:flex;flex-direction:column;gap:6px"><span class="lbl">На депозитах</span><span class="disp" style="font-size:40px;font-weight:800;letter-spacing:-1px;line-height:1.05">' + tg(sum) + '</span>' +
+    (mInt > 0 ? '<span style="font-size:14px;font-weight:700;color:var(--green)">≈ +' + tg(mInt) + ' процентов в месяц</span><span class="sub" style="font-size:13px">Через год без пополнений ≈ ' + tg(yr) + '</span>' : '<span class="sub" style="font-size:13px">Впиши ставку у депозита — посчитаю доход.</span>') + '</div>';
+  h += D.map(function (a) {
+    var b = bal[String(a.id)] || 0, rate = num(a.rate), bk = depBank(a), mi = b * rate / 1200, add = UI.depX && UI.depX[a.id] ? num(UI.depX[a.id]) : 0;
+    var until = isDate(a.until) ? a.until : '', left = until ? Math.round((pd(until) - pd(today())) / 864e5) : 0;
+    var months = until ? Math.max(1, (pd(until).getFullYear() - pd(today()).getFullYear()) * 12 + pd(until).getMonth() - pd(today()).getMonth()) : 12;
+    var fut = depFuture(b, rate, months, add), put = add * months;
+    return '<div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+      '<button class="row" data-a="depEdit" data-v="' + esc(a.id) + '" style="background:none;border:none;padding:0;color:inherit;text-align:left;width:100%"><span style="display:flex;align-items:center;gap:10px">' + bankIcon(bk, 34) + '<span style="display:flex;flex-direction:column"><b style="font-size:17px">' + esc(a.name) + (lc(a.goal) === 'да' ? ' 🐷' : '') + '</b><span class="sub" style="font-size:12px">' + esc(bk) + (rate ? ' · ' + fmt(rate, 2) + '% годовых' : ' · ставка не указана') + '</span></span></span><span class="sub" style="font-size:12px">изменить</span></button>' +
+      '<div class="row" style="align-items:flex-end"><span class="disp" style="font-size:30px;font-weight:800">' + tg(b) + '</span>' + (mi > 0 ? '<span style="font-size:13px;font-weight:700;color:var(--green);text-align:right">≈ +' + tg(mi) + '<br><span class="sub" style="font-weight:400">в месяц</span></span>' : '') + '</div>' +
+      (until ? '<span class="sub" style="font-size:13px">Срок до ' + dLongY(until) + (left > 0 ? ' · осталось ' + left + ' ' + plural(left, 'день', 'дня', 'дней') : ' · срок вышел') + '</span>' : '') +
+      '<div class="fbtns" style="grid-template-columns:repeat(3,minmax(0,1fr))"><button class="btn ghost" data-a="depMove" data-v="in" data-id="' + esc(a.id) + '" style="font-size:14px">Пополнить</button><button class="btn ghost" data-a="depMove" data-v="out" data-id="' + esc(a.id) + '" style="font-size:14px">Снять</button><button class="btn ghost" data-a="depInt" data-v="' + esc(a.id) + '" style="font-size:14px">Проценты</button></div>' +
+      (rate ? '<div style="display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:12px"><span class="lbl">Если пополнять каждый месяц</span><input class="inp" ' + DEC + ' data-dx="' + esc(a.id) + '" value="' + esc(add ? String(add) : '') + '" placeholder="сумма в месяц, ₸ — например 50 000">' +
+        '<span id="dx-' + esc(a.id) + '" style="font-size:14px;line-height:1.5">' + (until ? 'К ' + dLongY(until) : 'Через 12 месяцев') + ' будет ≈ <b>' + tg(fut) + '</b>' + (put ? ' — из них твоих пополнений ' + tg(put) + ', процентов ≈ <b style="color:var(--green)">' + tg(fut - b - put) + '</b>' : ', из них процентов ≈ <b style="color:var(--green)">' + tg(fut - b) + '</b>') + '</span>' +
+        '<span class="sub" style="font-size:12px">Примерно: ставка не меняется, проценты капитализируются раз в месяц.</span></div>' : '') +
+      '</div>';
+  }).join('');
+  return h + '<button class="btn ghost" data-a="depEdit" data-v="">+ Добавить депозит</button>';
+}
+function depSheet(d) {
+  return sheetHead(d.id ? 'Депозит' : 'Новый депозит') +
+    '<div class="field"><label>Банк</label><div class="fchips">' + BANKS.map(function (b) { return '<button class="fchip' + (lc(d.bank) === lc(b[0]) ? ' on' : '') + '" data-a="loanBank" data-v="' + esc(b[0]) + '" style="display:inline-flex;align-items:center;gap:7px;padding-left:5px">' + bankIcon(b[0], 26) + esc(b[0]) + '</button>'; }).join('') + '</div></div>' +
+    fld('Название', 'name', d.name, 'autocomplete="off" placeholder="например: Kaspi Депозит, Halyk Сберегательный"') +
+    '<div class="f2">' + fld('Сколько сейчас, ₸', 'now', d.now, DEC) + fld('Ставка, % годовых', 'rate', d.rate, DEC) + '</div>' +
+    '<div class="field"><label>Срок до (если срочный, необязательно)</label><input class="inp" type="date" data-f="until" value="' + esc(d.until || '') + '" min="' + today() + '"></div>' +
+    '<button class="row chip" data-a="depGoal" style="border:none;justify-content:space-between;padding:12px 14px"><span>Копилка для цели 🐷</span><b>' + (d.goal === 'да' ? 'да' : 'нет') + '</b></button>' +
+    '<span class="sub" style="font-size:13px;line-height:1.45">«Сколько сейчас» — текущий остаток из приложения банка. Дальше он меняется сам: пополнения, снятия и проценты.</span>' +
+    '<button class="btn white" data-a="depSave">Сохранить</button>' + (d.id ? '<button class="btn danger" data-a="accHide">Депозит закрыт — убрать</button>' : '');
 }
 
 /* ---------- игра: квест дня, босс недели, сундуки, аватар ---------- */
@@ -2177,6 +2229,7 @@ function renderSheet() {
   } else if (s.type === 'acc') { h = accSheet(d);
   } else if (s.type === 'finai') { h = finAiSheet(d);
   } else if (s.type === 'loan') { h = loanSheet(d);
+  } else if (s.type === 'dep') { h = depSheet(d);
   } else if (s.type === 'facts') {
     var S1 = factSlot(), op = factsOpened(), seen = LS.get('tr_fseen', {}), bySlot = {}, items = '', miss = 0;
     (S.facts || []).forEach(function (x) { if (has(x.q)) bySlot[num(x.slot)] = [String(x.cat || 'm'), String(x.q), String(x.a), String(x.idea || '')]; });
@@ -2800,6 +2853,36 @@ var A = {
   },
   /* настройки */
   sMus: function (el) { UI.sheet.data.hideMusic = el.dataset.v; renderSheet(); },
+  depEdit: function (el) {
+    var id = el.dataset.v, a = (S.accounts || []).filter(function (x) { return String(x.id) === id; })[0];
+    if (a) { var b = finBal()[String(a.id)] || 0; openSheet('dep', { id: a.id, bank: depBank(a) === 'Без банка' ? '' : depBank(a), name: a.name, now: String(Math.round(b)), nowOrig: Math.round(b), rate: num(a.rate) ? String(num(a.rate)) : '', until: a.until || '', goal: lc(a.goal) === 'да' ? 'да' : 'нет', start: num(a.start), order: a.order }); }
+    else openSheet('dep', { bank: '', name: '', now: '', rate: '', until: '', goal: 'нет' });
+  },
+  depGoal: function () { var d = UI.sheet.data; d.goal = d.goal === 'да' ? 'нет' : 'да'; renderSheet(); },
+  depSave: function () {
+    var d = UI.sheet.data, name = String(d.name || '').trim() || (String(d.bank || '').trim() ? String(d.bank).trim() + ' депозит' : '');
+    if (!name) { toast('Впиши название или выбери банк', true); return; }
+    var nowV = Math.round(num(d.now)), rate = Math.round(num(d.rate) * 100) / 100;
+    if (!(rate >= 0 && rate < 50)) { toast('Ставка — число, например 14', true); return; }
+    var ord = d.order || ((S.accounts || []).reduce(function (m, x) { return Math.max(m, num(x.order)); }, 0) + 1);
+    var item = { id: d.id || ('d' + uid()), name: name, kind: 'депозит', bank: String(d.bank || '').trim(), rate: rate || '', until: isDate(d.until) ? d.until : '', goal: d.goal === 'да' ? 'да' : 'нет', order: ord, active: 'да' };
+    if (!d.id) item.start = nowV; else if (nowV !== d.nowOrig) item.start = Math.round((num(d.start) + nowV - d.nowOrig) * 100) / 100;
+    closeSheet(); act(function () { push({ op: 'acc.save', item: item }); });
+  },
+  depMove: function (el) {
+    var id = el.dataset.id, other = accs().filter(function (a) { return String(a.id) !== id && !isDep(a); })[0] || accs().filter(function (a) { return String(a.id) !== id; })[0];
+    if (!other) { toast('Сначала добавь обычный счёт, например Kaspi Gold', true); return; }
+    var into = el.dataset.v === 'in';
+    openSheet('fin', { type: 'перевод', amount: '', cat: '', acc: into ? other.id : id, to: into ? id : other.id, date: today(), note: into ? 'Пополнение депозита' : 'Снятие с депозита' });
+    setTimeout(function () { var i = $('fin-amt'); if (i) i.focus(); }, 60);
+  },
+  depInt: function (el) {
+    var a = (S.accounts || []).filter(function (x) { return String(x.id) === el.dataset.v; })[0]; if (!a) return;
+    var b = finBal()[String(a.id)] || 0, est = Math.round(b * num(a.rate) / 1200);
+    openSheet('fin', { type: 'доход', amount: est > 0 ? String(est) : '', cat: 'Кэшбэк и проценты', acc: a.id, to: '', date: today(), note: 'Проценты по депозиту' });
+    setTimeout(function () { var i = $('fin-amt'); if (i) { i.focus(); i.select(); } }, 60);
+  },
+  hideBal: function () { LS.set('tr_hidebal', !LS.get('tr_hidebal', false)); render(); },
   finSub: function (el) { UI.finSub = el.dataset.v; render(); },
   loanEdit: function (el) {
     var id = el.dataset.v, l = (S.loans || []).filter(function (x) { return String(x.id) === id; })[0], a = accs();
@@ -2846,6 +2929,7 @@ var A = {
   finDel: function () { var id = UI.sheet.data.id; closeSheet(); act(function () { push({ op: 'fin.delete', id: id }); }); },
   accEdit: function (el) {
     var id = el.dataset.v, a = (S.accounts || []).filter(function (x) { return String(x.id) === id; })[0];
+    if (a && isDep(a)) { A.depEdit(el); return; }
     openSheet('acc', a ? { id: a.id, name: a.name, start: String(num(a.start)), goal: lc(a.goal) === 'да' ? 'да' : 'нет', order: a.order } : { isNew: true, name: '', start: '0', goal: 'нет' });
   },
   accGoal: function () { var d = UI.sheet.data; d.goal = d.goal === 'да' ? 'нет' : 'да'; renderSheet(); },
@@ -2968,6 +3052,7 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('input', function (e) {
   var el = e.target;
+  if (el.dataset.dx) { UI.depX = UI.depX || {}; UI.depX[el.dataset.dx] = el.value; var tmp = document.createElement('div'); tmp.innerHTML = vDeps(); var nb = tmp.querySelector('#dx-' + el.dataset.dx), box = $('dx-' + el.dataset.dx); if (box && nb) box.innerHTML = TH(nb.innerHTML); return; }
   if (!UI.sheet) return;
   if (el.dataset.f) { UI.sheet.data[el.dataset.f] = el.value; return; }
   if (el.dataset.ci) { var ci = UI.sheet.data.items[+el.dataset.i]; if (ci) ci[el.dataset.ci] = el.value; return; }
