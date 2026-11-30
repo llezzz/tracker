@@ -220,7 +220,7 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 <input type="file" id="cam" accept="image/*" hidden>
 <script>
 'use strict';
-var VERSION = '4.5';
+var VERSION = '4.6';
 
 /* ---------- хранилище в браузере ---------- */
 var LS = {
@@ -1147,7 +1147,12 @@ function isRain(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >=
 function isSnow(c) { return (c >= 71 && c <= 77) || c === 85 || c === 86; }
 /* та же логика в Code.gs (wxAdvice_) */
 function wxFeel(j) { return Math.min(j.current.apparent_temperature, j.daily.apparent_temperature_min ? j.daily.apparent_temperature_min[0] + 3 : 99); }
-function wxOutfit(f) { return f <= -3 ? 'coat' : (f <= 5 ? 'bomber' : (f <= 11 ? 'laugh' : (f <= 15 ? 'jacket' : (f <= 20 ? 'hoodie' : 'stripes')))); }
+/* образ по погоде: несколько вариантов на диапазон, выбор на весь день */
+function wxOutfit(f) {
+  var pool = f <= -8 ? ['puffer', 'coat'] : f <= 0 ? ['coat', 'puffer', 'bomber'] : f <= 6 ? ['bomber', 'trench', 'laugh'] : f <= 12 ? ['trench', 'jacket', 'laugh'] :
+    f <= 17 ? ['blazer', 'vest', 'knit', 'jacket', 'hoodie'] : f <= 21 ? ['hoodie', 'sweater', 'knit', 'vest'] : ['stripes'];
+  return pool[hsh('look' + today()) % pool.length];
+}
 function wxAdvice(j, gym) {
   var c = j.current, dl = j.daily, f = wxFeel(j), mx = dl.temperature_2m_max[0], mn = dl.temperature_2m_min[0];
   var code = Math.max(c.weather_code, dl.weather_code[0]), out = [];
