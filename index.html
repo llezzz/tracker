@@ -199,6 +199,8 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 .light .grid2>.tile .bar{background:rgba(43,38,32,.12)}
 .ava{width:58px;height:58px;border-radius:20px;border:1px solid var(--line);background:var(--card2);display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;overflow:hidden}
 .light .ava{background:#fff;border-color:transparent}
+.idle{display:block;width:100%;height:100%;background:url(me-idle.png) 0 0/800% 100% no-repeat;image-rendering:pixelated;animation:idle 6s infinite step-end}
+@keyframes idle{0%{background-position:0% 0}36%{background-position:14.2857% 0}38%{background-position:28.5714% 0}41%{background-position:42.8571% 0}44%{background-position:57.1429% 0}66%{background-position:71.4286% 0}68%{background-position:85.7143% 0}90%{background-position:100% 0}100%{background-position:0% 0}}
 .chest-wob{display:flex;animation:wob 2.4s ease-in-out infinite;transform-origin:50% 90%}
 .chest-shake{display:flex;animation:shake .45s ease-in-out 2}
 .pop-in{animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
@@ -218,7 +220,7 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 <input type="file" id="cam" accept="image/*" hidden>
 <script>
 'use strict';
-var VERSION = '4.3';
+var VERSION = '4.4';
 
 /* ---------- хранилище в браузере ---------- */
 var LS = {
@@ -1117,7 +1119,7 @@ function vFact() {
   var left = S0.mins >= 60 ? Math.floor(S0.mins / 60) + ' ч ' + (S0.mins % 60) + ' мин' : S0.mins + ' мин';
   return '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
     '<div class="row"><span class="lbl" style="color:var(--cyan)">' + c[0] + ' ' + c[1] + '</span><span class="sub" style="font-size:12px">новый через ' + left + '</span></div>' +
-    '<span style="font-size:17px;font-weight:600;line-height:1.35">' + esc(f[1]) + '</span>' +
+    '<div style="display:flex;gap:12px;align-items:center"><img src="me-c-talk.png" alt="" style="width:58px;height:auto;image-rendering:pixelated;flex-shrink:0"><span style="font-size:17px;font-weight:600;line-height:1.35">' + esc(f[1]) + '</span></div>' +
     (open ? '<span style="font-size:14px;line-height:1.55" class="pop-in">' + esc(f[2]) + '</span>'
       : '<button class="btn ghost" data-a="factOpen" style="height:46px">Узнать ответ</button>') +
     '<button class="sync" data-a="factAll" style="padding:2px 0;justify-content:flex-start">Открыто фактов: ' + factsOpened().length + ' · все →</button></div>';
@@ -1295,7 +1297,7 @@ function vHome(r) {
   var name = st('name', '');
   var openT = tasksAll().filter(function (t) { return !taskDone(t); }), dueT = openT.filter(function (t) { return isDate(t.due) && t.due <= T; }).length;
   var workTr = tracksAll().filter(function (t) { return stIdx(t) < 5; }).sort(function (a, b) { return cmp(b.updated, a.updated); });
-  var h = '<div class="hdr"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button class="ava" data-a="moodTap" aria-label="Настроение">' + '<img src="me-p-' + mood(r)[0] + '.png" alt="" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;border-radius:inherit">' + '</button>' +
+  var h = '<div class="hdr"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button class="ava" data-a="moodTap" aria-label="Настроение">' + (mood(r)[0] === 'chill' || mood(r)[0] === 'smile' ? '<span class="idle"></span>' : '<img src="me-p-' + mood(r)[0] + '.png" alt="" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;border-radius:inherit">') + '</button>' +
     '<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="sub">' + WDF[wd(T)] + ', ' + dLong(T) + '</span>' +
     '<h1 class="h1">' + (name ? 'Привет, ' + esc(name) : 'Привет') + '</h1></div></div>' +
     '<button class="rbtn" data-a="settings" aria-label="Настройки">' + ic('gear', 22) + '</button></div>';
@@ -1720,11 +1722,17 @@ function trackCard(t) {
     '<button class="add-s" style="border-color:rgba(167,139,250,.5);color:var(--violet);white-space:nowrap" data-a="trNext" data-id="' + id + '">' + ic('right', 16, 2.4) + STAGES[i + 1] + ' · +' + (i + 1 === 5 ? 140 : 40) + '</button></div></div>';
   return h;
 }
+function musicHero(work) {
+  var t = work[0], i = t ? stIdx(t) : -1, img = i < 0 ? 'listen' : (i <= 1 ? 'listen' : (i === 2 ? 'sing' : 'studio'));
+  var line = !t ? 'Треков в работе нет — время начать новый' : (i <= 1 ? 'Слушаю демку и ищу идеи' : (i === 2 ? 'Запись — время петь' : (i === 3 ? 'Сведение — сижу в наушниках' : 'Мастеринг — финишная прямая')));
+  return '<div class="card" style="display:flex;align-items:center;gap:14px;padding:12px"><img src="me-m-' + img + '.png" alt="" style="width:92px;height:92px;border-radius:20px;image-rendering:pixelated;flex-shrink:0">' +
+    '<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="lbl" style="color:var(--violet)">Llezz в студии</span><b style="font-size:16px;line-height:1.3">' + (t ? esc(t.name) : 'Пусто') + '</b><span class="sub" style="font-size:13px">' + line + '</span></div></div>';
+}
 function vMusic() {
   var all = tracksAll();
   var work = all.filter(function (t) { return stIdx(t) < 5; }).sort(function (a, b) { return cmp(b.updated, a.updated); });
   var rel = all.filter(function (t) { return stIdx(t) === 5; }).sort(function (a, b) { return cmp(b.updated, a.updated); });
-  var h = '<div style="background:#1A1426;border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:14px"><div class="row"><span class="ctitle">Конвейер</span><span style="font-size:13px;color:#C4B5FD">в работе: ' + work.length + '</span></div>' +
+  var h = musicHero(work) + '<div style="background:#1A1426;border-radius:28px;padding:18px;display:flex;flex-direction:column;gap:14px"><div class="row"><span class="ctitle">Конвейер</span><span style="font-size:13px;color:#C4B5FD">в работе: ' + work.length + '</span></div>' +
     '<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">' + STAGES.map(function (s, i) {
       var n = all.filter(function (t) { return stIdx(t) === i; }).length;
       return '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:14px;padding:10px 2px;background:' + (n ? '#A78BFA' : '#261D38') + ';color:' + (n ? '#000' : '#C4B5FD') + '"><span class="disp" style="font-size:18px;font-weight:600' + (n ? '' : ';color:#6B5B8A') + '">' + n + '</span><span style="font-size:10px;font-weight:' + (n ? 600 : 400) + '">' + SSHORT[i] + '</span></div>';
@@ -1842,7 +1850,7 @@ function renderSheet() {
     h = sheetHead('Факты') + '<span class="sub">Новый факт каждые 4 часа: до 12:00, 12–16, 16–20 и после 20. Их придумывает ИИ на сервере — изредка может ошибиться в деталях. Не открыл вовремя — факт закрывается. Открыто: ' + op.length + (miss ? ', пропущено: ' + miss : '') + '.</span>' + (items || '<span class="sub">Пока пусто.</span>');
   } else if (s.type === 'boss') {
     var B = calc().game.boss, hpL = B.hp - B.dmg;
-    h = sheetHead('Босс недели') + '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0">' + monsterSvg(B.b.c, 120, B.won) +
+    h = sheetHead('Босс недели') + '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0"><div style="display:flex;align-items:center;gap:12px"><img src="me-c-ready.png" alt="" style="width:124px;height:auto;image-rendering:pixelated"><span class="disp" style="font-size:22px;font-weight:700;color:var(--pink)">VS</span>' + monsterSvg(B.b.c, 110, B.won) + '</div>' +
       '<div class="disp" style="font-size:22px;font-weight:600">' + esc(B.b.name) + '</div><span class="sub">' + esc(B.goal) + '</span></div>' +
       (B.won ? '<div class="card" style="text-align:center;border-color:rgba(52,211,153,.45)"><b style="color:var(--green)">Повержен! +' + B.b.xp + ' XP</b><div class="sub" style="margin-top:4px">В понедельник придёт новый босс.</div></div>'
         : '<div class="card" style="display:flex;flex-direction:column;gap:8px">' + bar(hpL / B.hp, 'var(--pink)') + '<div class="row"><span class="sub">Здоровье ' + fmt(hpL) + ' / ' + fmt(B.hp) + '</span><span class="sub">' + (B.left ? 'ещё ' + B.left + ' ' + plural(B.left, 'день', 'дня', 'дней') : 'последний день') + '</span></div></div>') +
@@ -1854,7 +1862,7 @@ function renderSheet() {
       lad += '<div class="lad" style="' + (n > L.n ? 'opacity:.45' : '') + '"><div class="num" style="background:' + (cur ? 'var(--gold)' : (done ? 'rgba(255,197,61,.18)' : '#2A2A2E')) + ';color:' + (cur ? '#000' : (done ? 'var(--gold)' : 'var(--mut)')) + '">' + n + '</div>' +
         '<div style="flex-grow:1"><b style="font-size:15px">' + esc(lname(n) || ('Уровень ' + n)) + '</b></div><span class="sub" style="font-size:13px">' + (n === 1 ? 'старт' : 'с ' + fmt(thr) + ' XP') + '</span></div>';
     }
-    h = sheetHead('Уровень ' + L.n) +
+    h = sheetHead('Уровень ' + L.n) + '<div style="display:flex;justify-content:center"><img src="me-c-player.png" alt="" style="width:170px;height:auto;image-rendering:pixelated"></div>' +
       '<div style="display:flex;align-items:center;gap:16px"><div class="ring" style="width:96px;height:96px">' + ring(96, 9, L.frac, '#FFC53D') + '<div class="disp" style="font-size:32px;font-weight:700;color:var(--gold)">' + L.n + '</div></div>' +
       '<div>' + (lname(L.n) ? '<div class="disp" style="font-size:20px;font-weight:600">' + esc(lname(L.n)) + '</div>' : '') + '<div class="sub" style="margin-top:4px">' + fmt(r.xp) + ' XP · до ' + (L.n + 1) + '-го ещё ' + fmt(L.left) + '</div></div></div>' +
       '<span class="lbl">Как начисляются очки</span><div class="card" style="padding:14px 16px;font-size:14px;line-height:1.6;color:#E4E4E7">' +
