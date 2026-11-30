@@ -146,7 +146,9 @@ input,select,textarea{font-family:inherit;font-size:16px;color:#fff}
 html.light{--card:#FFFFFF;--card2:#F1ECE4;--line:#EFE9E0;--mut:#7A7065;--green:#22A877;--pink:#E8466A;--gold:#E0A010;--violet:#8B6CF0;--orange:#EF7D2E;--blue:#3B86F0;--cyan:#12A9C4;--amber:#DE9A0E;--disp:Nunito,Inter,-apple-system,sans-serif}
 html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .light input,.light select,.light textarea{color:#2B2620}
-.light .h1{font-weight:900;font-size:28px}
+.light .h1{font-weight:900;font-size:26px}
+.hdr .ava+div .h1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.light .hdr .ava+div .h1{font-size:24px}
 .light .ctitle,.light .sec,.light .stitle,.light .big{font-weight:900}
 .light .card,.light .tile,.light .hb,.light .tk{border-color:transparent}
 .light .rbtn{border-color:transparent;background:#fff}
@@ -195,6 +197,13 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 .light .grid2>.tile:nth-child(4n+4){background:#FFE89A}
 .light .grid2>.tile .sub,.light .grid2>.tile .mut{color:#4A4137}
 .light .grid2>.tile .bar{background:rgba(43,38,32,.12)}
+.ava{width:58px;height:58px;border-radius:20px;border:1px solid var(--line);background:var(--card2);display:flex;align-items:center;justify-content:center;padding:0;flex-shrink:0;overflow:hidden}
+.light .ava{background:#fff;border-color:transparent}
+.chest-wob{display:flex;animation:wob 2.4s ease-in-out infinite;transform-origin:50% 90%}
+.chest-shake{display:flex;animation:shake .45s ease-in-out 2}
+.pop-in{animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
+@keyframes wob{0%,80%,100%{transform:rotate(0)}84%{transform:rotate(-7deg)}88%{transform:rotate(7deg)}92%{transform:rotate(-4deg)}96%{transform:rotate(3deg)}}
+@keyframes shake{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-6px) rotate(-6deg)}75%{transform:translateX(6px) rotate(6deg)}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}
 @keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
@@ -209,7 +218,7 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 <input type="file" id="cam" accept="image/*" hidden>
 <script>
 'use strict';
-var VERSION = '4.0';
+var VERSION = '4.3';
 
 /* ---------- хранилище в браузере ---------- */
 var LS = {
@@ -236,7 +245,7 @@ function applyTheme() {
   var m = document.querySelector('meta[name=theme-color]'); if (m) m.content = l ? '#F6F1EA' : '#000000';
   var b = document.querySelector('meta[name=apple-mobile-web-app-status-bar-style]'); if (b) b.content = l ? 'default' : 'black-translucent';
 }
-function emptyState() { return { settings: {}, products: [], food: [], habits: [], checks: [], weights: [], levels: [], tasks: [], tracks: [], workouts: [], exercises: [], steps: [], plan: [] }; }
+function emptyState() { return { settings: {}, products: [], food: [], habits: [], checks: [], weights: [], levels: [], tasks: [], tracks: [], workouts: [], exercises: [], steps: [], plan: [], facts: [] }; }
 var conf = LS.get('tr_conf', { url: '', key: '' });
 var S = LS.get('tr_cache', null) || emptyState();
 ['tasks', 'tracks', 'workouts', 'exercises', 'steps', 'plan'].forEach(function (k) { if (!S[k]) S[k] = []; });
@@ -834,6 +843,9 @@ function calc() {
   if (!closed(r.day[d])) d = addD(d, -1);
   while (d >= first && closed(r.day[d])) { cur++; d = addD(d, -1); }
   r.streak = cur; r.best = Math.max(best, cur);
+  r.game = gameCalc(r); r.xp += r.game.xp;
+  Object.keys(r.game.stats).forEach(function (k) { r.stats[k] = (r.stats[k] || 0) + r.game.stats[k]; });
+  if (r.game.quest && r.game.quest.done) r.todayExtra += r.game.quest.q.xp;
   r.today = r.day[T] || { xp: 0, s: 0, d: 0, frac: 0 };
   return r;
 }
@@ -921,7 +933,7 @@ function fromServer(j) {
   return {
     settings: j.settings || {}, products: j.products || [], food: (j.food || []).map(function (f) { f.id = String(f.id); return f; }),
     habits: (j.habits || []).map(function (h) { h.id = String(h.id); return h; }), checks: j.checks || [], weights: j.weights || [], levels: j.levels || [],
-    tasks: (j.tasks || []).map(sid), tracks: (j.tracks || []).map(sid), workouts: (j.workouts || []).map(sid), exercises: j.exercises || [], steps: j.steps || [], plan: j.plan || []
+    tasks: (j.tasks || []).map(sid), tracks: (j.tracks || []).map(sid), workouts: (j.workouts || []).map(sid), exercises: j.exercises || [], steps: j.steps || [], plan: j.plan || [], facts: j.facts || []
   };
 }
 function sync() {
@@ -958,6 +970,239 @@ function syncLine() {
 }
 function renderSync() { var el = $('syncbox'); if (el) el.innerHTML = TH(syncLine()); }
 
+/* ---------- игра: квест дня, босс недели, сундуки, аватар ---------- */
+var GAME_START = '2026-11-30';
+function hsh(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h = Math.imul(h, 3266489909) >>> 0; h ^= h >>> 16; return h >>> 0; }
+function stepsKnown(d) { for (var i = 1; i <= 7; i++) if (IX.st[addD(d, -i)]) return true; return false; }
+function mealsOn(d) { var m = {}; (IX.food[d] || []).forEach(function (f) { m[lc(f.meal) || 'x'] = 1; }); return Object.keys(m).length; }
+function protGoal() { return num(st('protein', 150)) || 150; }
+/* порядок и условия совпадают с сервером (Code.gs, QUESTS_) */
+var QUESTS = [
+  { id: 'protein', xp: 30, stat: 'сила', t: function () { return 'Добери белок до ' + fmt(protGoal()) + ' г'; }, ok: function (d) { return dayTot(d).p >= protGoal(); }, pr: function (d) { return [dayTot(d).p, protGoal(), 'г']; } },
+  { id: 'corr', xp: 25, stat: 'баланс', t: function (d) { return 'Попади в коридор: ' + fmt(target(d) - corridor()) + '–' + fmt(target(d) + corridor()) + ' ккал'; }, ok: function (d) { return inCorr(d); }, pr: function (d) { return [dayTot(d).kcal, target(d), 'ккал']; } },
+  { id: 'meals', xp: 20, stat: 'баланс', t: function () { return 'Запиши 3 приёма пищи'; }, ok: function (d) { return mealsOn(d) >= 3; }, pr: function (d) { return [mealsOn(d), 3, '']; } },
+  { id: 'weigh', xp: 15, stat: 'дисциплина', t: function () { return 'Взвесься и запиши вес'; }, ok: function (d) { return !!IX.w[d]; } },
+  { id: 'habits', xp: 30, stat: 'дисциплина', t: function () { return 'Закрой все привычки дня'; }, ok: function (d, r) { var x = r.day[d]; return !!x && x.s > 0 && x.d >= x.s; }, pr: function (d, r) { var x = r.day[d] || { d: 0, s: 0 }; return [x.d, x.s, '']; } },
+  { id: 'steps', xp: 25, stat: 'сила', el: stepsKnown, t: function () { return 'Пройди ' + fmt(stepsGoal()) + ' шагов'; }, ok: function (d) { return (IX.st[d] || 0) >= stepsGoal(); }, pr: function (d) { return [IX.st[d] || 0, stepsGoal(), '']; } },
+  { id: 'steps2', xp: 40, stat: 'сила', el: stepsKnown, t: function () { return 'Пройди ' + fmt(stepsGoal() + 2000) + ' шагов — на 2 000 больше цели'; }, ok: function (d) { return (IX.st[d] || 0) >= stepsGoal() + 2000; }, pr: function (d) { return [IX.st[d] || 0, stepsGoal() + 2000, '']; } },
+  { id: 'gym', xp: 30, stat: 'сила', el: function (d) { return planDay(d).length > 0; }, t: function () { return 'Сделай тренировку по плану'; }, ok: function (d) { return !!IX.wk[d]; } },
+  { id: 'pr', xp: 40, stat: 'сила', el: function (d) { return planDay(d).length > 0; }, t: function () { return 'Побей рекорд в любом упражнении'; }, ok: function (d) { return !!IX.wk[d] && prsOn(d).length > 0; } },
+  { id: 'task', xp: 20, stat: 'продуктивность', el: function () { return tasksAll().length > 0; }, t: function () { return 'Закрой хотя бы одну задачу'; }, ok: function (d) { return tasksAll().some(function (t) { return taskDone(t) && t.doneAt === d; }); } },
+  { id: 'music', xp: 25, stat: 'творчество', el: function () { return !noMusic() && tracksAll().length > 0; }, t: function () { return 'Продвинь трек: пункт чек-листа или этап'; }, ok: function (d) { return tracksAll().some(function (t) { return String(t.updated || '').slice(0, 10) === d; }); } }
+];
+function questFor(d) {
+  var n = QUESTS.length, i = hsh('quest' + d) % n;
+  for (var k = 0; k < n; k++) { var q = QUESTS[(i + k) % n]; if (!q.el || q.el(d)) return q; }
+  return QUESTS[0];
+}
+function monOf(d) { return addD(d, -wd(d)); }
+function weekDays(m, upto) { var a = []; for (var k = 0; k < 7; k++) { var d = addD(m, k); if (d <= upto) a.push(d); } return a; }
+function planDaysIn(m) { var n = 0; for (var k = 0; k < 7; k++) if (planDay(addD(m, k)).length) n++; return n; }
+function bossCount(m, upto, f) { return weekDays(m, upto).filter(f).length; }
+/* порядок совпадает с сервером (Code.gs, BOSSES_) */
+var BOSSES = [
+  { id: 'gym', name: 'Ленивец', c: '#A78BFA', xp: 100, el: function (m) { return planDaysIn(m) > 0; }, hp: function (m) { return planDaysIn(m); }, goal: function (m) { return 'Сделай все тренировки недели: ' + planDaysIn(m); }, dmg: function (m, T) { return bossCount(m, T, function (d) { return !!IX.wk[d]; }); } },
+  { id: 'corr', name: 'Обжора', c: '#FB923C', xp: 100, hp: function () { return 5; }, goal: function () { return '5 дней в коридоре калорий'; }, dmg: function (m, T) { return bossCount(m, T, inCorr); } },
+  { id: 'prot', name: 'Пустой голем', c: '#60A5FA', xp: 100, hp: function () { return 5; }, goal: function () { return 'Белок в норме 5 дней'; }, dmg: function (m, T) { return bossCount(m, T, function (d) { return dayTot(d).p >= protGoal(); }); } },
+  { id: 'steps', name: 'Диванный тролль', c: '#34D399', xp: 100, el: stepsKnown, hp: function () { return stepsGoal() * 6; }, goal: function () { return 'Пройди ' + fmt(stepsGoal() * 6) + ' шагов за неделю'; }, dmg: function (m, T) { var s = 0; weekDays(m, T).forEach(function (d) { s += IX.st[d] || 0; }); return s; } },
+  { id: 'habits', name: 'Хаос', c: '#FF4D6D', xp: 100, hp: function () { return 5; }, goal: function () { return 'Закрой привычки на 80% в 5 днях'; }, dmg: function (m, T, r) { return bossCount(m, T, function (d) { var x = r.day[d]; return !!x && x.s > 0 && x.d / x.s >= 0.8; }); } },
+  { id: 'food', name: 'Забывашка', c: '#22D3EE', xp: 80, hp: function () { return 7; }, goal: function () { return 'Записывай еду все 7 дней'; }, dmg: function (m, T) { return bossCount(m, T, function (d) { return (IX.food[d] || []).length > 0; }); } },
+  { id: 'weigh', name: 'Туман весов', c: '#FFC53D', xp: 60, hp: function () { return 4; }, goal: function () { return 'Взвесься 4 раза за неделю'; }, dmg: function (m, T) { return bossCount(m, T, function (d) { return !!IX.w[d]; }); } }
+];
+function bossFor(m) {
+  var n = BOSSES.length, i = hsh('boss' + m) % n;
+  for (var k = 0; k < n; k++) { var b = BOSSES[(i + k) % n]; if (!b.el || b.el(m)) return b; }
+  return BOSSES[1];
+}
+/* сундук: только очки, редкий — больше */
+function chestReward(i, d) { var roll = hsh('chest' + i + ':' + d) % 100; return roll < 10 ? { xp: 150, rare: 1 } : { xp: roll < 40 ? 60 : (roll < 75 ? 40 : 25) }; }
+function gameCalc(r) {
+  var T = today(), g = { xp: 0, stats: {}, chests: [], quest: null, boss: null, qDone: 0, bWon: 0 };
+  function add(stat, x) { g.xp += x; g.stats[stat] = (g.stats[stat] || 0) + x; }
+  var d;
+  for (d = GAME_START; d <= T; d = addD(d, 1)) {
+    var q = questFor(d), ok = q.ok(d, r);
+    if (ok) { add(q.stat, q.xp); g.qDone++; }
+    if (d === T) g.quest = { q: q, done: ok, title: q.t(d), pr: q.pr ? q.pr(d, r) : null };
+  }
+  for (var m = monOf(GAME_START); m <= T; m = addD(m, 7)) {
+    var b = bossFor(m), hp = b.hp(m), dmg = b.dmg(m, T, r), won = hp > 0 && dmg >= hp;
+    if (won) { add('сила', b.xp); g.bWon++; }
+    if (m === monOf(T)) g.boss = { b: b, m: m, hp: hp, dmg: Math.min(dmg, hp), won: won, left: 6 - wd(T), goal: b.goal(m) };
+  }
+  // сундуки: каждый 3-й день серии подряд (80%+ привычек)
+  var run = 0, n = 0, opened = LS.get('tr_ch', 0);
+  for (d = r.first; d <= T; d = addD(d, 1)) {
+    var x = r.day[d], closed = !!x && x.s > 0 && x.d / x.s >= 0.8;
+    if (closed) {
+      run++;
+      if (run % 3 === 0 && d >= GAME_START) {
+        var rw = chestReward(n, d); rw.d = d; rw.run = run;
+        if (n < opened) add('дисциплина', rw.xp);
+        g.chests.push(rw); n++;
+      }
+    } else if (d !== T) run = 0;
+  }
+  g.run = run; g.toChest = 3 - (run % 3);
+  return g;
+}
+
+/* ---------- ты в пиксель-арте (картинки me-*.png рядом с index.html) ---------- */
+/* настроение портрета в приветствии: [картинка, подпись при нажатии] */
+function mood(r) {
+  var g = r.game, h = new Date().getHours(), T = today();
+  function closed(d) { var x = r.day[d]; return !!x && x.s > 0 && x.d / x.s >= 0.8; }
+  if (g.chests.length > LS.get('tr_ch', 0)) return ['wow', 'Сундук ждёт — открывай!'];
+  if (g.quest && g.quest.done) return ['laugh', 'Квест дня сделан, красавчик'];
+  if (h < 14 && !closed(addD(T, -1)) && closed(addD(T, -2))) return ['sad', 'Вчера серия прервалась. Сегодня начнём новую'];
+  if (h >= 20) return ['grumpy', 'Вечер, а квест дня ещё не сделан'];
+  if (h < 11) return ['chill', 'Утро. Глянь квест дня и погоду'];
+  return ['smile', 'Всё по плану. Квест дня ждёт'];
+}
+function meImg(name, h, extra) { return '<img src="me-' + name + '.png" alt="" style="height:' + h + 'px;width:auto;image-rendering:pixelated;display:block' + (extra || '') + '">'; }
+var MON = ['....XXXX....', '..XXXXXXXX..', '.XXXXXXXXXX.', '.XXWWXXWWXX.', 'XXXWKXXWKXXX', 'XXXXXXXXXXXX', 'XXXXKKKKXXXX', 'XXXXXXXXXXXX', '.XXXXXXXXXX.', 'X.XX.XX.XX.X'];
+function monsterSvg(color, size, dead) {
+  var out = '';
+  MON.forEach(function (row, y) {
+    row.split('').forEach(function (ch, x) {
+      if (ch === '.') return;
+      var c = ch === 'X' ? color : (ch === 'W' ? '#FEFEFE' : '#111111');
+      if (dead && (ch === 'W' || ch === 'K') && y >= 3 && y <= 4) c = (x + y) % 2 ? '#111111' : color;
+      out += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + c + '"/>';
+    });
+  });
+  return '<svg width="' + size + '" height="' + Math.round(size * 10 / 12) + '" viewBox="0 0 12 10" shape-rendering="crispEdges" aria-hidden="true" style="' + (dead ? 'opacity:.45' : '') + '">' + out + '</svg>';
+}
+function chestSvg(size, open) {
+  var rows = open
+    ? ['..YYYYYYYY..', '.YOOOOOOOOY.', 'YOOOOOOOOOOY', '............', 'YYYYYYYYYYYY', 'YOOOOKKOOOOY', 'YOOOOYYOOOOY', 'YOOOOOOOOOOY', 'YYYYYYYYYYYY']
+    : ['..YYYYYYYY..', '.YOOOOOOOOY.', 'YOOOOOOOOOOY', 'YYYYYYYYYYYY', 'YOOOOKKOOOOY', 'YOOOOYYOOOOY', 'YOOOOOOOOOOY', 'YOOOOOOOOOOY', 'YYYYYYYYYYYY'];
+  var col = { Y: '#F5C542', O: '#A0522D', K: '#3B2A1E' }, out = '';
+  rows.forEach(function (row, y) { row.split('').forEach(function (ch, x) { if (ch !== '.') out += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + col[ch] + '"/>'; }); });
+  return '<svg width="' + size + '" height="' + Math.round(size * 9 / 12) + '" viewBox="0 0 12 9" shape-rendering="crispEdges" aria-hidden="true">' + out + '</svg>';
+}
+
+/* ---------- факты: новый каждые 4 часа (до 12, 12–16, 16–20, после 20). Порядок совпадает с сервером (FACTS_) ---------- */
+var FCAT = { m: ['🏛', 'Мифология'], p: ['🎬', 'Поп-культура'], t: ['🧠', 'Термин'], s: ['🎸', 'Музыка'] };
+var FACTS = [["m", "Как Персей победил Медузу?", "Взгляд Горгоны Медузы превращал в камень, поэтому Персей смотрел на неё через отражение в начищенном щите. Из крови Медузы родился крылатый конь Пегас."], ["p", "Зачем придумали кубик Рубика?", "Венгерский архитектор Эрнё Рубик в 1974 году сделал его как наглядное пособие о пространстве. Собрать свой кубик в первый раз он смог только примерно через месяц."], ["t", "Что такое икигай?", "Японское «то, ради чего стоит вставать по утрам». Известная схема из четырёх кругов («любишь, умеешь, нужно миру, платят») — это западное дополнение, в Японии слово проще и бытовее."], ["s", "Почему щелчки в «Creep»?", "Резкие гитарные «чк-чк» перед припевом — Джонни Гринвуд, по его словам, пытался испортить песню, которая ему не нравилась. Получилась самая узнаваемая её часть."], ["m", "Что такое Рагнарёк?", "Гибель богов в скандинавской мифологии: великан-волк Фенрир проглотит Одина, Тор убьёт Мирового змея и умрёт от его яда. Но после мир возродится заново."], ["p", "Как появился Крипер в Minecraft?", "Нотч хотел сделать свинью, но перепутал длину и высоту модели — получилось высокое зелёное существо. Из этой ошибки вышел самый известный моб игры."], ["t", "Откуда «прокрастинация»?", "Латинское pro — «вперёд, на» и crastinus — «завтрашний». Буквально — «перенос на завтра»."], ["s", "Что за «дьявольский интервал»?", "Тритон — интервал в три целых тона, звучит тревожно. В Средние века его прозвали diabolus in musica. На тритоне построен главный рифф песни Black Sabbath «Black Sabbath»."], ["m", "Откуда английские Wednesday и Thursday?", "Wednesday — «день Вотана», то есть Одина. Thursday — «день Тора», бога грома. Friday — день богини Фригг. Римских богов в названиях дней заменили германскими."], ["p", "«Люк, я твой отец»?", "В фильме этой фразы нет. Вейдер говорит: «Нет, я твой отец» (No, I am your father). Цитату все запомнили неправильно."], ["t", "Ошибка невозвратных затрат", "Продолжать плохое дело только потому, что уже вложил в него время или деньги. Например, досматривать скучный фильм, раз уж купил билет."], ["s", "Насколько редок абсолютный слух?", "Считается, что он есть примерно у 1 человека из 10 000. Чаще встречается у тех, кто начал заниматься музыкой в раннем детстве и у носителей тональных языков, например китайского."], ["m", "За что наказан Сизиф?", "Он обманул смерть: заковал бога Танатоса в цепи, и люди перестали умирать. Наказание — вечно вкатывать на гору камень, который у вершины скатывается вниз. Отсюда «сизифов труд»."], ["p", "Кто должен был озвучить Шрека?", "Комик Крис Фарли — он успел записать большую часть роли, но умер в 1997 году. Роль переписали с Майком Майерсом, и Шрек заговорил с шотландским акцентом."], ["t", "Дофамин — гормон удовольствия?", "Не совсем. Дофамин больше про ожидание награды и мотивацию: он растёт, когда ты чего-то хочешь и ждёшь, а не когда уже получил."], ["s", "Как сначала называлась «Yesterday»?", "«Scrambled Eggs» — «Яичница». Мелодия приснилась Полу Маккартни, и пока не было слов, он пел «Scrambled eggs, oh my baby how I love your legs»."], ["m", "Откуда слово «химера»?", "Химера — огнедышащее чудовище: голова льва, тело козы, хвост змеи. Сейчас химерой в биологии называют организм из клеток с разной ДНК, а в быту — несбыточную фантазию."], ["p", "Языки «Игры престолов» настоящие?", "Да: дотракийский и валирийский для сериала создал лингвист Дэвид Питерсон — с грамматикой и тысячами слов. Их можно выучить."], ["t", "Эффект Барнума", "Общие фразы вроде «иногда вы общительны, а иногда хотите побыть один» кажутся точным описанием именно тебя. На этом держатся гороскопы. Психолог Форер доказал это в 1948 году, дав студентам один и тот же «личный» тест."], ["s", "Почему настраиваются на 440 Гц?", "Ля первой октавы = 440 Гц — международный стандарт, принятый на конференции в Лондоне в 1939 году и закреплённый ISO в 1975-м. До этого в разных странах и оркестрах настройка заметно отличалась."], ["m", "Чем Один заплатил за мудрость?", "Скандинавский бог Один отдал свой глаз за глоток из источника великана Мимира — источника мудрости. Поэтому его изображают одноглазым."], ["p", "Откуда имя Пикачу?", "Из двух японских звукоподражаний: «пика» — треск электрической искры, «чу» — писк мыши."], ["t", "Что такое хюгге?", "Датское слово для уюта и тёплого чувства «всё хорошо»: свечи, плед, друзья, неспешный вечер. Датчане считают его частью национального характера."], ["s", "Что такое «война громкости»?", "Десятилетиями треки мастерили всё громче, срезая динамику. Сейчас стриминги выравнивают громкость (Spotify — около −14 LUFS), поэтому пережатый трек просто сделают тише, а живость он уже потерял."], ["m", "Где прячется смерть Кощея?", "В русской сказке: смерть на конце иглы, игла в яйце, яйцо в утке, утка в зайце, заяц в сундуке, сундук на дубе. Матрёшка из угроз."], ["p", "Кто придумал эмодзи?", "Сигэтака Курита в 1999 году для японского оператора NTT DoCoMo: 176 значков 12×12 пикселей. Теперь они хранятся в Музее современного искусства (MoMA) в Нью-Йорке."], ["t", "Откуда слово «робот»?", "Из пьесы Карела Чапека «R.U.R.» 1920 года. Слово подсказал брат писателя, Йозеф. Чешское robota — тяжёлый подневольный труд."], ["s", "Откуда взялся фузз?", "В 1961 году на записи песни Марти Роббинса «Don't Worry» сломался пульт, и бас зазвучал грязно и хрипло. Звук понравился, и вскоре появились педали-фуззы."], ["m", "Кто такие валькирии?", "Девы-воительницы Одина. Их имя значит «выбирающие павших»: они выбирали на поле боя погибших героев и уносили в Вальхаллу."], ["p", "На что похож Пакман?", "Его создатель Тору Иватани говорил, что придумал форму, глядя на пиццу без одного куска."], ["t", "Что значит «плацебо»?", "По-латыни — «понравлюсь». Пустышка, которая помогает, потому что человек верит в лечение."], ["s", "Откуда название Smells Like Teen Spirit?", "Подруга Курта Кобейна написала на стене «Kurt smells like Teen Spirit». Он принял это за бунтарский лозунг, а Teen Spirit оказался марками дезодоранта."], ["m", "Сколько подвигов было у Геракла?", "Двенадцать — их он выполнял на службе у царя Эврисфея во искупление вины. Среди них — убить Немейского льва, очистить Авгиевы конюшни и привести пса Цербера из Аида."], ["p", "Кто на самом деле Дарт Вейдер?", "В костюме был культурист Дэвид Проуз, а голос — актёр Джеймс Эрл Джонс. Без шлема в финале «Возвращения джедая» — третий актёр, Себастьян Шоу."], ["t", "Что такое серендипити?", "Удачная случайная находка, когда ищешь одно, а находишь другое, ещё лучше. Слово придумал писатель Хорас Уолпол в 1754 году по сказке «Три принца Серендипа»."], ["s", "Что такое «квинтовый круг»?", "Схема всех 12 тональностей, где соседние отличаются на квинту и на один знак при ключе. Помогает подбирать аккорды: соседи по кругу почти всегда хорошо звучат вместе."], ["m", "Почему металл назвали танталом?", "Царь Тантал в Аиде стоял по горло в воде и не мог напиться. Металл тантал не реагирует с кислотами, «не пьёт» их — за это шведский химик Экеберг в 1802 году назвал его в честь Тантала."], ["p", "Как изначально звали Марио?", "В игре Donkey Kong 1981 года его звали Jumpman, и он был плотником. Водопроводчиком и Марио он стал позже."], ["t", "Почему спам — спам?", "Из скетча «Монти Пайтона», где в кафе все блюда со SPAM (консервированным мясом), а посетители хором поют «спам, спам, спам», заглушая всё остальное."], ["s", "Кто изобрёл автотюн?", "Энди Хильдебранд — инженер, который анализировал сейсмические данные для поиска нефти. Ту же математику он применил к голосу. Первым большим хитом с ярким эффектом стала «Believe» Шер в 1998 году."], ["m", "Кто такая Умай?", "Богиня-мать у древних тюрков: покровительница женщин, детей и домашнего очага. Упоминается в древнетюркских надписях рядом с Тенгри."], ["p", "Что было раньше у Толкина — языки или мир?", "Языки. Толкин был филологом и сначала придумал эльфийские языки — квенья и синдарин, а Средиземье создал, чтобы им было где «жить»."], ["t", "Что такое суперкомпенсация?", "После нагрузки организм восстанавливается чуть выше прежнего уровня — так растут сила и выносливость. Поэтому отдых между тренировками — часть прогресса, а не пауза."], ["s", "Когда появился MIDI?", "В 1983 году. Его создали Дэйв Смит и Икутаро Какэхаси (основатель Roland), чтобы синтезаторы разных фирм понимали друг друга. В 2013 году оба получили технический «Грэмми»."], ["m", "Ящик Пандоры был ящиком?", "Нет. У Гесиода это пифос — большой глиняный сосуд. «Ящик» появился в XVI веке, когда Эразм Роттердамский перепутал пифос с пиксидой — шкатулкой."], ["p", "Кто сыграл Джокера посмертно?", "Хит Леджер за роль в «Тёмном рыцаре» получил «Оскар» в 2009 году — посмертно. Он вёл дневник Джокера, чтобы вжиться в роль."], ["t", "Эффект Даннинга — Крюгера", "Чем хуже человек разбирается в теме, тем выше он оценивает свои знания: ему не хватает знаний, чтобы увидеть свои ошибки. Описан психологами в 1999 году."], ["s", "Кто придумал многодорожечную запись?", "Гитарист Лес Пол — тот самый, чьё имя на гитаре Gibson. В 1940–50-х он накладывал партии одну на другую на плёнке и записывал целые «оркестры» из себя одного."], ["m", "Кто такой Тенгри?", "Верховный бог неба у древних тюрков и монголов. От его имени — казахское «Тәңір» (Бог) и слово «тенгрианство». Ему поклонялись без храмов, под открытым небом."], ["p", "Как сначала назывались «Очень странные дела»?", "Рабочее название — «Монток»: действие планировали в городке на Лонг-Айленде. Потом перенесли в выдуманный Хокинс."], ["t", "Кто придумал хештег?", "Разработчик Крис Мессина в 2007 году предложил в Twitter помечать темы значком #. Сначала Twitter отнёсся к идее прохладно."], ["s", "Откуда слово «эмо»?", "Сокращение от emotional hardcore — так в середине 1980-х в Вашингтоне называли более личный, эмоциональный хардкор-панк. Одна из первых таких групп — Rites of Spring."], ["m", "Откуда «ахиллесова пята»?", "Мать Ахилла, нимфа Фетида, окунула младенца в воды Стикса, чтобы сделать неуязвимым, но держала его за пятку. Туда и попала стрела Париса. В честь героя назвали и ахиллово сухожилие."], ["p", "Как начался «Ведьмак»?", "Анджей Сапковский написал первый рассказ «Ведьмак» в 1986 году для конкурса польского журнала «Фантастыка» — и занял третье место."], ["t", "Эффект прожектора", "Нам кажется, что окружающие замечают наши ошибки и внешность гораздо больше, чем на самом деле. В опыте 2000 года студенты в нелепой футболке думали, что её заметила половина людей, а на деле — около четверти."], ["s", "Что такое сайдчейн?", "Компрессор на одной дорожке срабатывает от другой. Классика — бас и пэды «приседают» на каждый удар бочки, и микс «дышит». Этот пампинг — визитная карточка французского хауса."], ["m", "Что делал Анубис?", "Египетский бог с головой шакала, проводник мёртвых. На суде в загробном мире сердце умершего клали на весы против пера богини истины Маат: тяжёлое сердце — плохой знак."], ["p", "Каким тиражом вышел первый «Гарри Поттер»?", "Первое издание «Философского камня» в твёрдой обложке — всего 500 экземпляров, большая часть ушла в библиотеки. Сейчас такой экземпляр стоит десятки тысяч долларов."], ["t", "Что такое когнитивный диссонанс?", "Неприятное напряжение, когда твои поступки расходятся с убеждениями. Мозг старается его снять — часто не меняя поведение, а придумывая оправдания. Теорию предложил Леон Фестингер в 1957 году."], ["s", "Зачем нужен дабл-трекинг?", "Вокал или гитару записывают дважды и ставят дубли рядом или по разным сторонам панорамы. Мелкие различия делают звук шире и плотнее. Джон Леннон так не любил переписывать, что для него в Abbey Road изобрели автоматический дабл-трекинг (ADT)."], ["m", "Почему упал Икар?", "Дедал сделал себе и сыну крылья из перьев, скреплённых воском, и велел не подлетать к солнцу. Икар увлёкся, воск растаял, и он упал в море."], ["p", "Что значит LEGO?", "От датского leg godt — «играй хорошо». Компанию основал плотник Оле Кирк Кристиансен в 1932 году."], ["t", "Откуда слово «ностальгия»?", "Его придумал швейцарский врач Йоханнес Хофер в 1688 году — так он назвал тоску по дому у солдат-наёмников. Греческое nostos — возвращение домой, algos — боль."], ["s", "Почему «шугейз»?", "Музыканты этого жанра на концертах почти не двигались и смотрели себе под ноги — на кучу педалей эффектов. Британская пресса прозвала их shoegazers — «глазеющие на ботинки»."], ["m", "Что было с печенью Прометея?", "За кражу огня для людей Зевс приковал Прометея к скале, и каждый день орёл клевал его печень, а за ночь она отрастала. Забавно, что печень и правда один из немногих органов, которые умеют восстанавливаться."], ["p", "Кто придумал тетрис?", "Алексей Пажитнов, программист Вычислительного центра Академии наук СССР, в 1984 году. Название — от «тетрамино» (фигуры из 4 квадратов) и тенниса."], ["t", "Техника «Помидор»", "Работать 25 минут, потом 5 минут отдыха. Её придумал итальянец Франческо Чирилло в конце 1980-х — засекал время кухонным таймером в форме помидора."], ["s", "Что слышит человеческое ухо?", "Примерно от 20 Гц до 20 000 Гц. С возрастом верхняя граница снижается, и к 40–50 годам многие уже не слышат звуки выше 14–15 кГц."], ["m", "Как Тесей выбрался из лабиринта?", "Лабиринт с Минотавром построил мастер Дедал так хитро, что выйти было невозможно. Царевна Ариадна дала Тесею клубок нити — отсюда «нить Ариадны», путеводная подсказка."], ["p", "Кем был создатель Губки Боба?", "Стивен Хилленбург изучал морскую биологию и преподавал её. Сначала он нарисовал комикс о подводных жителях для учебных целей."], ["t", "Парадокс выбора", "Когда вариантов слишком много, выбрать труднее, а результат радует меньше. Описал психолог Барри Шварц. Поэтому 3 варианта лучше 30."], ["s", "Почему гитару настраивают E-A-D-G-B-E?", "Почти все соседние струны стоят через кварту — так удобно брать аккорды и гаммы одной рукой. Одна пара (G и B) — через большую терцию: так аккорды удобнее зажимать, а крайние струны совпадают — обе E."], ["m", "Кракен — выдумка?", "Это чудовище из скандинавских морских легенд. Учёные считают, что его прообраз — гигантский кальмар: он вырастает до 12–13 метров и живёт на глубине."], ["p", "Где впервые появился Человек-паук?", "В комиксе Amazing Fantasy №15 в 1962 году. Авторы — Стэн Ли и Стив Дитко. Журнал закрывался, поэтому рискнули героем-подростком."], ["t", "Синдром самозванца", "Ощущение, что ты добился всего случайно и вот-вот тебя «разоблачат». Описан психологами Полин Клэнс и Сюзанн Аймс в 1978 году. Встречается и у очень успешных людей."], ["s", "Как начиналась FL Studio?", "В 1997 году бельгиец Дидье Дамбрен из Image-Line сделал программу FruityLoops — простой драм-машиной. Название сменили на FL Studio в 2003-м."], ["m", "Сколько ног у коня Одина?", "Восемь. Конь Слейпнир — лучший из коней, и по мифу он сын бога-обманщика Локи, который превратился в кобылу."], ["p", "Что значит «Шрек»?", "Мультфильм снят по книжке Уильяма Стейга 1990 года. «Шрек» на идише значит «страх, испуг»."], ["t", "Что такое гомеостаз?", "Способность организма держать внутренние показатели постоянными: температуру, сахар в крови, воду. Поэтому вес, бывает, стоит на месте несколько дней — тело сопротивляется переменам."], ["s", "Сколько дублей вокала в «Bohemian Rhapsody»?", "Оперная часть Queen записана наложением голосов Фредди Меркьюри, Брайана Мэя и Роджера Тейлора — по рассказам участников, около 180 наложений. Плёнку затирали почти до прозрачности."], ["m", "Что такое «дамоклов меч»?", "Придворный Дамокл завидовал тирану Дионисию. Тот посадил его на трон и повесил над ним меч на конском волосе — показать, как живётся у власти. Это предание, а не миф о богах, но выражение живёт до сих пор."], ["p", "Как полностью зовут Барби?", "Барбара Миллисент Робертс. Куклу назвали в честь дочери создательницы, Рут Хэндлер, а Кена — в честь сына."], ["t", "Что такое ваби-саби?", "Японская эстетика красоты в несовершенном, простом и временном: трещина на чашке, потёртое дерево, мох на камне."], ["s", "Что такое «стена звука»?", "Приём продюсера Фила Спектора в 1960-х: несколько гитар, пианино и барабаны играют одну партию в унисон, с реверберацией. Получается плотный, огромный звук."], ["m", "Был ли троянский конь в «Илиаде»?", "Нет! «Илиада» заканчивается похоронами Гектора. Конь упоминается в «Одиссее», а подробно — в «Энеиде» Вергилия, откуда фраза «Бойтесь данайцев, дары приносящих»."], ["p", "Из чего сделан зелёный код «Матрицы»?", "Дизайнер Саймон Уайтли рассказал, что отсканировал японские символы из кулинарной книги жены. Так что это, по сути, рецепты суши."], ["t", "Что такое шаденфройде?", "Немецкое слово: радость от чужой неудачи. Schaden — вред, Freude — радость."], ["s", "Почему большинство хитов в 4/4?", "Четыре доли в такте легко чувствовать телом: шаг, танец, кивок головой. Бочка на 1 и 3, малый барабан на 2 и 4 — основа рока, поп-музыки и хип-хопа."], ["m", "Почему феникс возрождается?", "Мифическая птица раз в несколько веков сжигает себя и возрождается из пепла. Греки связывали её с египетской птицей Бенну — символом солнца и обновления."], ["p", "Какую мангу продали больше всего?", "One Piece Эйитиро Оды. Она в Книге рекордов Гиннесса как самая издаваемая манга одного автора — больше 500 миллионов экземпляров."], ["t", "Откуда «баг» в программе?", "В 1947 году в реле компьютера Harvard Mark II застрял мотылёк, и инженеры вклеили его в журнал с подписью «первый настоящий баг». Само слово для неполадок было и раньше, но эта история его прославила."], ["m", "Откуда взялось эхо?", "Нимфа Эхо болтовнёй отвлекала Геру, и та наказала её: Эхо могла только повторять последние слова за другими. Потом она безответно влюбилась в Нарцисса и истаяла — остался лишь голос."], ["p", "Когда появился Бэтмен?", "В 1939 году в комиксе Detective Comics №27. Сам издатель DC назван по этому журналу: DC — Detective Comics."], ["t", "Кто придумал слово «мем»?", "Биолог Ричард Докинз в книге «Эгоистичный ген» в 1976 году — так он назвал единицу культуры, которая передаётся от человека к человеку, как ген."], ["m", "Что символизирует Байтерек в Астане?", "Казахскую легенду о мировом древе Байтерек: каждый год на его вершину прилетает птица Самрук и откладывает золотое яйцо — солнце. Золотой шар монумента и есть это яйцо."], ["p", "Откуда имя Наруто?", "В японском городе Наруто есть знаменитые морские водовороты. В их честь назвали и нарутомаки — рыбный рулет с розовой спиралью, который кладут в рамэн."], ["t", "Что такое кинцуги?", "Японское искусство чинить разбитую керамику лаком с золотом. Трещины не прячут, а выделяют: история вещи делает её ценнее."], ["m", "При чём тут бог Пан и паника?", "Пан — греческий бог лесов и пастухов. Считалось, что он наводит внезапный беспричинный ужас на путников и целые армии. Отсюда слово «паника»."], ["p", "Почему Симпсоны жёлтые?", "Мэтт Грейнинг хотел, чтобы зритель, переключая каналы, сразу узнавал мультфильм. А Гомер, Мардж, Лиза и Мэгги названы в честь его родных."], ["t", "Эффект Зейгарник", "Незаконченные дела помнятся лучше законченных. Психолог Блюма Зейгарник заметила это в 1920-х, глядя на официантов: они помнили заказы, пока те не оплачены. Поэтому недоделанные задачи так «зудят»."]];
+function factSlot() {
+  var now = new Date(), T = today(), h = now.getHours(), s = h < 12 ? 0 : (h < 16 ? 1 : (h < 20 ? 2 : 3));
+  var di = Math.max(0, Math.round((pd(T) - pd(GAME_START)) / 864e5)), end = new Date(now); end.setHours([12, 16, 20, 24][s], 0, 0, 0);
+  return { n: di * 4 + s, mins: Math.max(1, Math.ceil((end - now) / 60e3)) };
+}
+function factAt(n) { return FACTS[n % FACTS.length]; }
+function factsOpened() { return LS.get('tr_facts', []); }
+/* факт слота: сначала с сервера (его придумывает Gemini), без сервера — из встроенного списка */
+var FX = {};
+function factRowOf(n) { var a = (S.facts || []).filter(function (x) { return num(x.slot) === n && has(x.q); }); return a.length ? a[a.length - 1] : null; }
+function curFact(n) {
+  var r = factRowOf(n);
+  if (r) return [String(r.cat || 'm'), String(r.q), String(r.a)];
+  if (FX[n] === 'fail' || !conf.url) return factAt(n);
+  if (!FX[n]) {
+    FX[n] = 'busy';
+    api({ action: 'fact', slot: n }, 45000).then(function (j) {
+      var f = j.fact; if (!f || !f.q) throw new Error('no fact');
+      FX[n] = 'ok';
+      S.facts = (S.facts || []).filter(function (x) { return num(x.slot) !== n; }).concat([{ slot: n, cat: f.cat, q: f.q, a: f.a, src: f.src }]);
+      saveLocal();
+    }).catch(function () { FX[n] = 'fail'; }).then(function () { if (UI.tab === 'home' && !UI.sheet) render(); });
+  }
+  return null;
+}
+function vFact() {
+  var S0 = factSlot(), f = curFact(S0.n);
+  if (!f) return '<div class="card" style="display:flex;flex-direction:column;gap:8px"><span class="lbl" style="color:var(--cyan)">💡 Факт</span><span class="sub">Придумываю новый факт…</span></div>';
+  var c = FCAT[f[0]] || FCAT.m, open = factsOpened().indexOf(S0.n) >= 0;
+  var left = S0.mins >= 60 ? Math.floor(S0.mins / 60) + ' ч ' + (S0.mins % 60) + ' мин' : S0.mins + ' мин';
+  return '<div class="card" style="display:flex;flex-direction:column;gap:10px">' +
+    '<div class="row"><span class="lbl" style="color:var(--cyan)">' + c[0] + ' ' + c[1] + '</span><span class="sub" style="font-size:12px">новый через ' + left + '</span></div>' +
+    '<span style="font-size:17px;font-weight:600;line-height:1.35">' + esc(f[1]) + '</span>' +
+    (open ? '<span style="font-size:14px;line-height:1.55" class="pop-in">' + esc(f[2]) + '</span>'
+      : '<button class="btn ghost" data-a="factOpen" style="height:46px">Узнать ответ</button>') +
+    '<button class="sync" data-a="factAll" style="padding:2px 0;justify-content:flex-start">Открыто фактов: ' + factsOpened().length + ' · все →</button></div>';
+}
+
+/* ---------- погода (Open-Meteo, без ключа) ---------- */
+var WX = LS.get('tr_wx', null), WXbusy = false;
+function wxPlace() { return { lat: num(st('wxLat', 0)) || 43.238, lon: num(st('wxLon', 0)) || 76.889, city: String(st('wxCity', '') || 'Алматы') }; }
+function wxLoad(force) {
+  var p = wxPlace();
+  if (WXbusy || !window.fetch) return;
+  if (!force && WX && WX.lat === p.lat && WX.lon === p.lon && Date.now() - WX.t < 30 * 60e3) return;
+  WXbusy = true;
+  fetch('https://api.open-meteo.com/v1/forecast?latitude=' + p.lat + '&longitude=' + p.lon + '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_min,precipitation_probability_max,wind_speed_10m_max,uv_index_max&timezone=auto&forecast_days=1')
+    .then(function (r) { return r.json(); })
+    .then(function (j) { WXbusy = false; if (!j || !j.current) return; WX = { t: Date.now(), lat: p.lat, lon: p.lon, j: j }; LS.set('tr_wx', WX); if (UI.tab === 'home' && !UI.sheet) render(); })
+    .catch(function () { WXbusy = false; });
+}
+function wxName(c) {
+  if (c === 0) return ['☀️', 'ясно']; if (c === 1) return ['🌤', 'почти ясно']; if (c === 2) return ['⛅', 'переменная облачность']; if (c === 3) return ['☁️', 'пасмурно'];
+  if (c === 45 || c === 48) return ['🌫', 'туман']; if (c >= 51 && c <= 57) return ['🌦', 'морось']; if ((c >= 61 && c <= 67) || (c >= 80 && c <= 82)) return ['🌧', c >= 80 ? 'ливень' : 'дождь'];
+  if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['🌨', 'снег']; if (c >= 95) return ['⛈', 'гроза']; return ['🌡', ''];
+}
+function isRain(c) { return (c >= 51 && c <= 67) || (c >= 80 && c <= 82) || c >= 95; }
+function isSnow(c) { return (c >= 71 && c <= 77) || c === 85 || c === 86; }
+/* та же логика в Code.gs (wxAdvice_) */
+function wxFeel(j) { return Math.min(j.current.apparent_temperature, j.daily.apparent_temperature_min ? j.daily.apparent_temperature_min[0] + 3 : 99); }
+function wxOutfit(f) { return f <= -3 ? 'coat' : (f <= 5 ? 'bomber' : (f <= 11 ? 'laugh' : (f <= 15 ? 'jacket' : (f <= 20 ? 'hoodie' : 'stripes')))); }
+function wxAdvice(j, gym) {
+  var c = j.current, dl = j.daily, f = wxFeel(j), mx = dl.temperature_2m_max[0], mn = dl.temperature_2m_min[0];
+  var code = Math.max(c.weather_code, dl.weather_code[0]), out = [];
+  if (f <= -15) out.push('Пуховик, термобельё, шапка, шарф и тёплые перчатки. Зимняя обувь на толстой подошве.');
+  else if (f <= -5) out.push('Пуховик или зимняя куртка, под неё свитер или худи. Шапка и перчатки.');
+  else if (f <= 3) out.push('Тёплая куртка и худи под неё, шапка. Перчатки не помешают.');
+  else if (f <= 10) out.push('Куртка или пальто, под низ худи или свитер.');
+  else if (f <= 16) out.push('Лёгкая куртка, бомбер или плотное худи.');
+  else if (f <= 22) out.push('Футболка, сверху лёгкая кофта или рубашка.');
+  else out.push('Футболка и лёгкие штаны или шорты. Кепка и вода с собой.');
+  if (isSnow(code)) out.push('Снег — обувь, которая не промокает и не скользит.');
+  else if (isRain(code) || (dl.precipitation_probability_max[0] || 0) >= 50) out.push('Возможен дождь — зонт или куртка с капюшоном.');
+  if ((dl.wind_speed_10m_max[0] || 0) >= 30) out.push('Ветрено — закрой шею, капюшон пригодится.');
+  if (mx - mn >= 10) out.push('Утром ' + Math.round(mn) + '°, днём до ' + Math.round(mx) + '° — одевайся слоями.');
+  if ((dl.uv_index_max[0] || 0) >= 6) out.push('Сильное солнце — очки и крем SPF.');
+  if (gym) out.push('Сегодня зал — возьми форму.');
+  return out;
+}
+function vWeather() {
+  wxLoad();
+  var p = wxPlace();
+  if (!WX || !WX.j || !WX.j.current) return '<div class="card" style="padding:14px 18px"><span class="sub">Погода · ' + esc(p.city) + ' — загружаю…</span></div>';
+  var j = WX.j, c = j.current, dl = j.daily, n = wxName(Math.max(c.weather_code, 0)), adv = wxAdvice(j, isGymDay(today()));
+  var age = Math.round((Date.now() - WX.t) / 60e3);
+  return '<div class="card" style="display:flex;flex-direction:column;gap:12px">' +
+    '<div class="row"><div style="display:flex;align-items:center;gap:12px"><span style="font-size:38px;line-height:1">' + n[0] + '</span><div style="display:flex;flex-direction:column;gap:2px">' +
+    '<div style="display:flex;align-items:baseline;gap:8px"><span class="big" style="font-size:30px">' + Math.round(c.temperature_2m) + '°</span><span class="sub" style="font-size:13px">ощущается ' + Math.round(c.apparent_temperature) + '°</span></div>' +
+    '<span class="sub" style="font-size:13px">' + esc(p.city) + ' · ' + n[1] + ' · ' + Math.round(dl.temperature_2m_min[0]) + '…' + Math.round(dl.temperature_2m_max[0]) + '°</span></div></div>' +
+    '<button class="x" data-a="wxRefresh" aria-label="Обновить погоду">' + ic('sync', 18) + '</button></div>' +
+    '<div style="display:flex;gap:12px;align-items:flex-end"><div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex-grow:1"><span class="lbl">Что надеть</span>' + adv.map(function (a) { return '<span style="font-size:14px;line-height:1.45">' + esc(a) + '</span>'; }).join('') + '</div>' +
+    '<div style="flex-shrink:0;width:96px;display:flex;justify-content:center">' + meImg(wxOutfit(wxFeel(j)), 150) + '</div></div>' +
+    (age > 90 ? '<span class="sub" style="font-size:12px">обновлено ' + age + ' мин назад</span>' : '') + '</div>';
+}
+function vGame(r) {
+  var g = r.game, h = '', opened = LS.get('tr_ch', 0);
+  var fresh = g.chests.length - opened;
+  if (fresh > 0) h += '<button class="card" data-a="chestOpen" style="display:flex;align-items:center;gap:14px;text-align:left;width:100%;border-color:rgba(255,197,61,.5);background:rgba(255,197,61,.08)"><span class="chest-wob">' + chestSvg(56) + '</span>' +
+    '<div style="display:flex;flex-direction:column;gap:3px"><b style="font-size:16px">Сундук' + (fresh > 1 ? 'и ×' + fresh : '') + ' ждёт!</b><span class="sub" style="font-size:13px">За серию ' + g.chests[opened].run + ' дн. — нажми, чтобы открыть</span></div></button>';
+  // квест
+  var Q = g.quest, pr = Q.pr, prog = '';
+  if (pr && !Q.done && pr[1] > 0) prog = '<div style="display:flex;flex-direction:column;gap:5px">' + bar(pr[0] / pr[1], 'var(--gold)') + '<span class="sub" style="font-size:12px">' + fmt(pr[0]) + ' из ' + fmt(pr[1]) + (pr[2] ? ' ' + pr[2] : '') + '</span></div>';
+  h += '<div class="card" style="display:flex;flex-direction:column;gap:10px' + (Q.done ? ';border-color:rgba(52,211,153,.45)' : '') + '">' +
+    '<div class="row"><span class="lbl" style="color:var(--gold)">Квест дня</span><span style="font-size:13px;font-weight:700;color:' + (Q.done ? 'var(--green)' : 'var(--gold)') + '">' + (Q.done ? '✓ выполнен · ' : '') + '+' + Q.q.xp + ' XP</span></div>' +
+    '<span style="font-size:17px;font-weight:600;line-height:1.35' + (Q.done ? ';color:var(--mut);text-decoration:line-through' : '') + '">' + esc(Q.title) + '</span>' + prog +
+    '<span class="sub" style="font-size:12px">' + (g.run ? 'Серия ' + g.run + ' дн. · ' : '') + 'до сундука ' + g.toChest + ' ' + plural(g.toChest, 'день', 'дня', 'дней') + ' с 80% привычек</span></div>';
+  // босс
+  var B = g.boss;
+  if (B) {
+    var hpLeft = B.hp - B.dmg;
+    h += '<button class="card" data-a="bossInfo" style="display:flex;gap:14px;align-items:center;text-align:left;width:100%">' + monsterSvg(B.b.c, 60, B.won) +
+      '<div style="display:flex;flex-direction:column;gap:6px;min-width:0;flex-grow:1"><div class="row"><span class="lbl">Босс недели</span><span style="font-size:13px;font-weight:700;color:' + (B.won ? 'var(--green)' : 'var(--gold)') + '">' + (B.won ? '✓ ' : '') + '+' + B.b.xp + ' XP</span></div>' +
+      '<b style="font-size:16px">' + esc(B.b.name) + (B.won ? ' повержен!' : '') + '</b><span class="sub" style="font-size:13px">' + esc(B.goal) + '</span>' +
+      (B.won ? '' : bar(hpLeft / B.hp, 'var(--pink)') + '<span class="sub" style="font-size:12px">Здоровье ' + fmt(hpLeft) + ' / ' + fmt(B.hp) + ' · ' + (B.left ? 'осталось ' + B.left + ' ' + plural(B.left, 'день', 'дня', 'дней') : 'последний день') + '</span>') + '</div></button>';
+  }
+  return h;
+}
+
 /* ---------- всплывашки ---------- */
 var toastT = null;
 function toast(msg, info) {
@@ -974,6 +1219,12 @@ function saveStats(r) {
 function checkProgress(silent) {
   var r = calc(), L = lvlInfo(r.xp).n;
   saveStats(r);
+  var G = r.game, Tq = today();
+  if (G.quest && G.quest.done && LS.get('tr_gq', '') !== Tq) { LS.set('tr_gq', Tq); if (!$('modal-root').innerHTML) toast('Квест дня выполнен · +' + G.quest.q.xp + ' XP'); }
+  if (G.boss && G.boss.won && LS.get('tr_gb', '') !== G.boss.m) {
+    LS.set('tr_gb', G.boss.m);
+    if (!$('modal-root').innerHTML) modal('<div style="display:flex;align-items:flex-end;gap:10px">' + meImg('laugh', 120) + monsterSvg(G.boss.b.c, 70, true) + '</div><div class="lbl" style="color:var(--gold)">Босс недели повержен</div><div class="disp" style="font-size:24px;font-weight:600">' + esc(G.boss.b.name) + '</div><div class="sub">+' + G.boss.b.xp + ' XP · новый босс в понедельник</div><button class="btn white" data-a="closeModal" style="margin-top:6px">Есть!</button>');
+  }
   var got = badgeList(r).filter(function (b) { return b.ok; });
   var ids = got.map(function (b) { return b.id; });
   var seen = LS.get('tr_seen', null);
@@ -1044,8 +1295,9 @@ function vHome(r) {
   var name = st('name', '');
   var openT = tasksAll().filter(function (t) { return !taskDone(t); }), dueT = openT.filter(function (t) { return isDate(t.due) && t.due <= T; }).length;
   var workTr = tracksAll().filter(function (t) { return stIdx(t) < 5; }).sort(function (a, b) { return cmp(b.updated, a.updated); });
-  var h = '<div class="hdr"><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><span class="sub">' + WDF[wd(T)] + ', ' + dLong(T) + '</span>' +
-    '<h1 class="h1">' + (name ? 'Привет, ' + esc(name) : 'Привет') + '</h1></div>' +
+  var h = '<div class="hdr"><div style="display:flex;align-items:center;gap:12px;min-width:0"><button class="ava" data-a="moodTap" aria-label="Настроение">' + '<img src="me-p-' + mood(r)[0] + '.png" alt="" style="width:100%;height:100%;object-fit:cover;image-rendering:pixelated;border-radius:inherit">' + '</button>' +
+    '<div style="display:flex;flex-direction:column;gap:4px;min-width:0"><span class="sub">' + WDF[wd(T)] + ', ' + dLong(T) + '</span>' +
+    '<h1 class="h1">' + (name ? 'Привет, ' + esc(name) : 'Привет') + '</h1></div></div>' +
     '<button class="rbtn" data-a="settings" aria-label="Настройки">' + ic('gear', 22) + '</button></div>';
 
   h += '<button class="card" data-a="level" style="display:flex;flex-direction:column;gap:18px;text-align:left;width:100%">' +
@@ -1063,6 +1315,7 @@ function vHome(r) {
       return '<div style="display:grid;grid-template-columns:124px minmax(0,1fr) 24px;align-items:center;gap:10px"><span style="font-size:14px;color:#E4E4E7">' + s[0] + '</span>' + bar(x.frac, s[2]) + '<span class="sub" style="font-size:13px;text-align:right">' + x.n + '</span></div>';
     }).join('') + '</div></button>';
 
+  h += vGame(r) + vFact() + vWeather();
   var left = tg - tot.kcal;
   h += '<div class="grid2">' +
     '<button class="tile" data-a="tab" data-v="food"><span class="sub">Калории</span><div><div class="big">' + fmt(tot.kcal) + '</div><div class="sub" style="font-size:13px;margin-top:2px">из ' + fmt(tg) + ' ккал</div></div>' +
@@ -1563,7 +1816,7 @@ function renderSheet() {
       '<div class="f2">' + fld('Имя', 'name', d.name, 'autocomplete="off"') + fld('Рост, см', 'height', d.height, DEC) + fld('Возраст', 'age', d.age, 'inputmode="numeric"') +
       '<div class="field"><label>Пол</label><div class="seg" style="height:50px"><button data-a="sSex" data-v="м" class="' + (d.sex !== 'ж' ? 'on' : '') + '">М</button><button data-a="sSex" data-v="ж" class="' + (d.sex === 'ж' ? 'on' : '') + '">Ж</button></div></div></div>' +
       '<div class="field"><label>Движение</label><div class="seg">' + [[1.2, 'Мало'], [1.375, '1–3 трен.'], [1.55, '3–5 трен.']].map(function (a) { return '<button data-a="sAct" data-v="' + a[0] + '" class="' + (num(d.activity) === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div></div>' +
-      '<div class="f2">' + fld('Стартовый вес', 'startWeight', d.startWeight, DEC) + fld('Цель, кг', 'goalWeight', d.goalWeight, DEC) + fld('Шагов в день', 'stepsGoal', d.stepsGoal, 'inputmode="numeric"') + '</div>' +
+      '<div class="f2">' + fld('Стартовый вес', 'startWeight', d.startWeight, DEC) + fld('Цель, кг', 'goalWeight', d.goalWeight, DEC) + fld('Шагов в день', 'stepsGoal', d.stepsGoal, 'inputmode="numeric"') + fld('Город для погоды', 'wxCity', d.wxCity || 'Алматы', 'autocomplete="off"') + '</div>' +
       '<div class="field"><label>Раздел «Музыка»</label><div class="seg"><button data-a="sMus" data-v="нет" class="' + (d.hideMusic === 'да' ? '' : 'on') + '">Показывать</button><button data-a="sMus" data-v="да" class="' + (d.hideMusic === 'да' ? 'on' : '') + '">Скрыть</button></div></div>' +
       '<div class="field"><label>Тема</label><div class="seg">' + [['auto', 'Как в системе'], ['light', 'Светлая'], ['dark', 'Тёмная']].map(function (a) { return '<button data-a="sTheme" data-v="' + a[0] + '" class="' + (THEME === a[0] ? 'on' : '') + '">' + a[1] + '</button>'; }).join('') + '</div></div>' +
       '<span class="lbl">Питание</span>' +
@@ -1576,6 +1829,24 @@ function renderSheet() {
       fld('Ссылка (…/exec)', 'url', d.url, 'autocomplete="off" autocapitalize="off" spellcheck="false"') + fld('Ключ', 'key', d.key, 'autocomplete="off" autocapitalize="off" spellcheck="false"') +
       '<button class="btn ghost" data-a="saveConn">Сохранить подключение</button>' +
       '<span class="sub" style="font-size:12px;text-align:center">Версия ' + VERSION + ' · не отправлено: ' + Q.length + '</span>';
+  } else if (s.type === 'facts') {
+    var S1 = factSlot(), op = factsOpened(), seen = LS.get('tr_fseen', {}), bySlot = {}, items = '', miss = 0;
+    (S.facts || []).forEach(function (x) { if (has(x.q)) bySlot[num(x.slot)] = [String(x.cat || 'm'), String(x.q), String(x.a)]; });
+    Object.keys(seen).forEach(function (k) { if (!bySlot[k]) bySlot[k] = seen[k]; });
+    Object.keys(bySlot).map(Number).filter(function (n) { return n <= S1.n; }).sort(function (a, b) { return b - a; }).forEach(function (n) {
+      var f = bySlot[n], c = FCAT[f[0]] || FCAT.m, o = op.indexOf(n) >= 0;
+      if (!o && n < S1.n) miss++;
+      items += '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:6px' + (o ? '' : ';opacity:.55') + '"><span class="lbl" style="color:var(--cyan)">' + c[0] + ' ' + c[1] + '</span><b style="font-size:15px">' + esc(f[1]) + '</b>' +
+        (o ? '<span style="font-size:14px;line-height:1.5">' + esc(f[2]) + '</span>' : '<span class="sub" style="font-size:13px">' + (n === S1.n ? 'Сейчас на главной — открой там' : '🔒 Пропущен — был в окне ' + ['до 12:00', '12–16', '16–20', 'после 20'][n % 4]) + '</span>') + '</div>';
+    });
+    h = sheetHead('Факты') + '<span class="sub">Новый факт каждые 4 часа: до 12:00, 12–16, 16–20 и после 20. Их придумывает ИИ на сервере — изредка может ошибиться в деталях. Не открыл вовремя — факт закрывается. Открыто: ' + op.length + (miss ? ', пропущено: ' + miss : '') + '.</span>' + (items || '<span class="sub">Пока пусто.</span>');
+  } else if (s.type === 'boss') {
+    var B = calc().game.boss, hpL = B.hp - B.dmg;
+    h = sheetHead('Босс недели') + '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0">' + monsterSvg(B.b.c, 120, B.won) +
+      '<div class="disp" style="font-size:22px;font-weight:600">' + esc(B.b.name) + '</div><span class="sub">' + esc(B.goal) + '</span></div>' +
+      (B.won ? '<div class="card" style="text-align:center;border-color:rgba(52,211,153,.45)"><b style="color:var(--green)">Повержен! +' + B.b.xp + ' XP</b><div class="sub" style="margin-top:4px">В понедельник придёт новый босс.</div></div>'
+        : '<div class="card" style="display:flex;flex-direction:column;gap:8px">' + bar(hpL / B.hp, 'var(--pink)') + '<div class="row"><span class="sub">Здоровье ' + fmt(hpL) + ' / ' + fmt(B.hp) + '</span><span class="sub">' + (B.left ? 'ещё ' + B.left + ' ' + plural(B.left, 'день', 'дня', 'дней') : 'последний день') + '</span></div></div>') +
+      '<span class="sub" style="font-size:13px;line-height:1.5">Каждое действие по цели снимает боссу здоровье. Победишь до конца воскресенья — +' + B.b.xp + ' XP. Каждый понедельник новый босс.</span>';
   } else if (s.type === 'level') {
     var r = calc(), L = lvlInfo(r.xp), top = Math.max(10, L.n + 2), lad = '';
     for (var n = 1; n <= top; n++) {
@@ -1587,7 +1858,7 @@ function renderSheet() {
       '<div style="display:flex;align-items:center;gap:16px"><div class="ring" style="width:96px;height:96px">' + ring(96, 9, L.frac, '#FFC53D') + '<div class="disp" style="font-size:32px;font-weight:700;color:var(--gold)">' + L.n + '</div></div>' +
       '<div>' + (lname(L.n) ? '<div class="disp" style="font-size:20px;font-weight:600">' + esc(lname(L.n)) + '</div>' : '') + '<div class="sub" style="margin-top:4px">' + fmt(r.xp) + ' XP · до ' + (L.n + 1) + '-го ещё ' + fmt(L.left) + '</div></div></div>' +
       '<span class="lbl">Как начисляются очки</span><div class="card" style="padding:14px 16px;font-size:14px;line-height:1.6;color:#E4E4E7">' +
-      'Каждая выполненная привычка — её XP (видно в строке привычки).<br>День в коридоре калорий (норма ± ' + fmt(corridor()) + ') — +15.<br>Каждый сброшенный килограмм от старта — +30.<br>Тренировка в журнале — +20, новый рекорд — +10.<br>Задача: P1 +25, P2 +15, P3 +10; сдал в срок — в полтора раза больше.<br>Трек: +40 за каждый этап, +100 за релиз, +5 за пункт чек-листа.<br>Серия — дни подряд, где закрыто не меньше 80% привычек.<br><span class="mut">Отменил отметку или удалил запись — очки уходят.</span></div>' +
+      'Каждая выполненная привычка — её XP (видно в строке привычки).<br>Квест дня — +15…40 XP, босс недели — +60…100 XP, сундук за каждые 3 дня серии подряд — +25…150 XP.<br>День в коридоре калорий (норма ± ' + fmt(corridor()) + ') — +15.<br>Каждый сброшенный килограмм от старта — +30.<br>Тренировка в журнале — +20, новый рекорд — +10.<br>Задача: P1 +25, P2 +15, P3 +10; сдал в срок — в полтора раза больше.<br>Трек: +40 за каждый этап, +100 за релиз, +5 за пункт чек-листа.<br>Серия — дни подряд, где закрыто не меньше 80% привычек.<br><span class="mut">Отменил отметку или удалил запись — очки уходят.</span></div>' +
       '<span class="lbl">Значки</span><div class="badges">' + badgeList(r).map(function (b) {
         return '<div class="bdg' + (b.ok ? '' : ' no') + '"><div class="hico" style="width:36px;height:36px;border-radius:11px;background:' + alpha(b.c, .16) + ';color:' + b.c + '">' + ic('medal', 20) + '</div><div style="min-width:0"><b style="font-size:13px">' + esc(b.t) + '</b><div class="sub" style="font-size:12px">' + esc(b.d) + '</div></div></div>';
       }).join('') + '</div>' +
@@ -1813,6 +2084,7 @@ var A = {
     var d = {};
     ['name', 'height', 'age', 'sex', 'activity', 'startWeight', 'goalWeight', 'kcal', 'kcalGym', 'corridor', 'protein', 'fat', 'carbs'].forEach(function (k) { d[k] = st(k, ''); });
     d.stepsGoal = st('stepsGoal', 8000);
+    d.wxCity = st('wxCity', 'Алматы');
     d.hideMusic = noMusic() ? 'да' : 'нет';
     d.url = conf.url; d.key = conf.key;
     openSheet('settings', d);
@@ -2179,6 +2451,24 @@ var A = {
   },
   /* настройки */
   sMus: function (el) { UI.sheet.data.hideMusic = el.dataset.v; renderSheet(); },
+  factOpen: function () { var n = factSlot().n, op = factsOpened(), f = curFact(n), seen = LS.get('tr_fseen', {}); if (op.indexOf(n) < 0) { op.push(n); LS.set('tr_facts', op); } if (f) { seen[n] = f; LS.set('tr_fseen', seen); } render(); },
+  factAll: function () { openSheet('facts', {}); },
+  moodTap: function () { toast(mood(calc())[1], true); },
+  bossInfo: function () { openSheet('boss', {}); },
+  wxRefresh: function () { wxLoad(true); toast('Обновляю погоду', true); },
+  chestOpen: function () {
+    var r = calc(), i = LS.get('tr_ch', 0), rw = r.game.chests[i]; if (!rw) return;
+    modal('<div class="chest-shake">' + chestSvg(120) + '</div><div class="lbl" style="color:var(--gold)">Открываю…</div>');
+    LS.set('tr_ch', i + 1);
+    setTimeout(function () {
+      var box = document.querySelector('#modal-root .mbox'); if (!box) return;
+      box.innerHTML = TH(
+        '<div class="pop-in" style="display:flex;justify-content:center">' + meImg('laugh', 130) + '</div>' +
+        '<div class="disp pop-in" style="font-size:44px;font-weight:700;color:var(--gold)">+' + rw.xp + ' XP</div><div class="lbl" style="color:var(--gold)">' + (rw.rare ? 'Редкий сундук!' : 'Награда за серию ' + rw.run + ' дн.') + '</div>' +
+        '<button class="btn white" data-a="chestDone" style="margin-top:6px">Забрать</button>');
+    }, 950);
+  },
+  chestDone: function () { $('modal-root').innerHTML = ''; render(); checkProgress(false); },
   sTheme: function (el) { THEME = el.dataset.v; LS.set('theme', THEME); applyTheme(); render(); renderSheet(); },
   sSex: function (el) { UI.sheet.data.sex = el.dataset.v; renderSheet(); },
   sAct: function (el) { UI.sheet.data.activity = +el.dataset.v; renderSheet(); },
@@ -2200,7 +2490,18 @@ var A = {
     item.hideMusic = d.hideMusic === 'да' ? 'да' : 'нет';
     ['height', 'age', 'activity', 'startWeight', 'goalWeight', 'kcal', 'corridor', 'protein', 'fat', 'carbs', 'stepsGoal'].forEach(function (k) { if (has(d[k])) item[k] = num(d[k]); });
     item.kcalGym = has(d.kcalGym) && num(d.kcalGym) > 0 ? num(d.kcalGym) : '';
+    var city = String(d.wxCity || '').trim();
     closeSheet(); act(function () { push({ op: 'settings.save', item: item }); });
+    if (city && lc(city) !== lc(st('wxCity', 'Алматы'))) {
+      fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=ru&format=json&name=' + encodeURIComponent(city))
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var g = j && j.results && j.results[0];
+          if (!g) { toast('Город «' + city + '» не нашёлся', true); return; }
+          act(function () { push({ op: 'settings.save', item: { wxCity: g.name, wxLat: Math.round(g.latitude * 1000) / 1000, wxLon: Math.round(g.longitude * 1000) / 1000 } }); });
+          wxLoad(true); toast('Погода: ' + g.name, true);
+        }).catch(function () { toast('Нет сети — город не сохранён', true); });
+    }
   },
   saveConn: function () {
     var d = UI.sheet.data;
