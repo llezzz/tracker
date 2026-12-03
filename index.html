@@ -232,7 +232,7 @@ html.light,html.light body{background:#F6F1EA;color:#2B2620;font-family:Nunito,I
 <input type="file" id="pdfpick" accept="application/pdf,.pdf" hidden>
 <script>
 'use strict';
-var VERSION = '4.14';
+var VERSION = '4.15';
 
 /* ---------- хранилище в браузере ---------- */
 var LS = {
@@ -936,6 +936,10 @@ function applyOp(s, op) {
       (op.rows || []).forEach(function (r) { if (r.key && hk[r.key]) return; if (r.key) hk[r.key] = 1; s.fin.push(Object.assign({}, r)); });
       break;
     case 'acc.save': s.accounts = s.accounts || []; upsertBy(s.accounts, it, function (x) { return String(x.id); }); break;
+    case 'fact.rate':
+      s.facts = s.facts || []; var fr = s.facts.filter(function (x) { return num(x.slot) === num(op.slot); })[0];
+      if (fr) fr.rate = op.rate; else if (op.item && op.item.q) s.facts.push(Object.assign({ slot: op.slot }, op.item, { rate: op.rate }));
+      break;
     case 'loan.save': s.loans = s.loans || []; upsertBy(s.loans, it, function (x) { return String(x.id); }); break;
     case 'budget.set': s.budget = (op.rows || []).filter(function (r) { return num(r.limit) > 0; }).map(function (r) { return { cat: r.cat, limit: num(r.limit) }; }); break;
   }
@@ -1474,6 +1478,8 @@ function factSlot() {
 }
 function factAt(n) { return FACTS[n % FACTS.length]; }
 function factsOpened() { return LS.get('tr_facts', []); }
+function factRate(n) { var r = factRowOf(n); return r ? String(r.rate || '') : ''; }
+function factsLiked() { return (S.facts || []).filter(function (x) { return String(x.rate) === 'like' && has(x.q); }).sort(function (a, b) { return num(b.slot) - num(a.slot); }); }
 /* факт слота: сначала с сервера (его придумывает Gemini), без сервера — из встроенного списка */
 var FX = {};
 function factRowOf(n) { var a = (S.facts || []).filter(function (x) { return num(x.slot) === n && has(x.q); }); return a.length ? a[a.length - 1] : null; }
@@ -1502,7 +1508,8 @@ function vFact() {
     '<div style="display:flex;gap:12px;align-items:center"><img src="me-c-talk.png" alt="" style="width:58px;height:auto;image-rendering:pixelated;flex-shrink:0"><span style="font-size:17px;font-weight:600;line-height:1.35">' + esc(f[1]) + '</span></div>' +
     (open ? '<span style="font-size:14px;line-height:1.55" class="pop-in">' + esc(f[2]) + '</span>' + (f[3] ? '<div class="pop-in" style="border-left:3px solid var(--violet);padding:4px 0 4px 12px;font-size:14px;line-height:1.45;font-style:italic"><span class="lbl" style="color:var(--violet);font-style:normal;display:block;margin-bottom:3px">🎵 Идея для трека</span>' + esc(f[3]) + '</div>' : '')
       : '<button class="btn ghost" data-a="factOpen" style="height:46px">Узнать ответ</button>') +
-    '<button class="sync" data-a="factAll" style="padding:2px 0;justify-content:flex-start">Открыто фактов: ' + factsOpened().length + ' · все →</button></div>';
+    (open ? (function () { var rt = factRate(S0.n); return '<div style="display:flex;gap:8px"><button class="btn ' + (rt === 'like' ? 'white' : 'ghost') + '" data-a="factRate" data-v="like" style="height:42px;flex:1;min-width:0;width:auto;white-space:nowrap">' + (rt === 'like' ? '♥ Сохранено' : '♡ Сохранить') + '</button><button class="btn ghost" data-a="factRate" data-v="dislike" style="height:42px;flex:0 0 auto;width:auto;padding:0 16px;white-space:nowrap;' + (rt === 'dislike' ? 'border-color:var(--pink);color:var(--pink)' : '') + '" aria-label="Не моё">👎' + (rt === 'dislike' ? ' не моё' : '') + '</button></div>'; })() : '') +
+    '<button class="sync" data-a="factAll" style="padding:2px 0;justify-content:flex-start">♥ Сохранённые: ' + factsLiked().length + ' →</button></div>';
 }
 
 /* ---------- погода (Open-Meteo, без ключа) ---------- */
@@ -2233,16 +2240,13 @@ function renderSheet() {
   } else if (s.type === 'loan') { h = loanSheet(d);
   } else if (s.type === 'dep') { h = depSheet(d);
   } else if (s.type === 'facts') {
-    var S1 = factSlot(), op = factsOpened(), seen = LS.get('tr_fseen', {}), bySlot = {}, items = '', miss = 0;
-    (S.facts || []).forEach(function (x) { if (has(x.q)) bySlot[num(x.slot)] = [String(x.cat || 'm'), String(x.q), String(x.a), String(x.idea || '')]; });
-    Object.keys(seen).forEach(function (k) { if (!bySlot[k]) bySlot[k] = seen[k]; });
-    Object.keys(bySlot).map(Number).filter(function (n) { return n <= S1.n; }).sort(function (a, b) { return b - a; }).forEach(function (n) {
-      var f = bySlot[n], c = FCAT[f[0]] || FCAT.m, o = op.indexOf(n) >= 0;
-      if (!o && n < S1.n) miss++;
-      items += '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:6px' + (o ? '' : ';opacity:.55') + '"><span class="lbl" style="color:var(--cyan)">' + c[0] + ' ' + c[1] + '</span><b style="font-size:15px">' + esc(f[1]) + '</b>' +
-        (o ? '<span style="font-size:14px;line-height:1.5">' + esc(f[2]) + '</span>' + (f[3] ? '<span style="font-size:13px;font-style:italic;color:var(--violet)">🎵 ' + esc(f[3]) + '</span>' : '') : '<span class="sub" style="font-size:13px">' + (n === S1.n ? 'Сейчас на главной — открой там' : '🔒 Пропущен — был в окне ' + ['до 12:00', '12–16', '16–20', 'после 20'][n % 4]) + '</span>') + '</div>';
-    });
-    h = sheetHead('Факты') + '<span class="sub">Новый факт каждые 4 часа: до 12:00, 12–16, 16–20 и после 20. Их придумывает ИИ на сервере — изредка может ошибиться в деталях. Свои темы можно вписать в Настройках. Не открыл вовремя — факт закрывается. Открыто: ' + op.length + (miss ? ', пропущено: ' + miss : '') + '.</span>' + (items || '<span class="sub">Пока пусто.</span>');
+    var LK = factsLiked();
+    h = sheetHead('Сохранённые факты') + '<span class="sub" style="line-height:1.5">Здесь только то, что ты сохранил ♥. Новый факт каждые 4 часа; ИИ учится на сохранённых и на «👎 не моё» — подбирает похожие темы.</span>' +
+      (LK.length ? LK.map(function (x) {
+        var c = FCAT[x.cat] || FCAT.m;
+        return '<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:6px"><div class="row" style="width:100%;justify-content:space-between"><span class="lbl" style="color:var(--cyan);white-space:nowrap">' + c[0] + ' ' + c[1] + '</span><button class="sync" data-a="factUnsave" data-v="' + num(x.slot) + '" style="padding:0;font-size:12px;margin-left:auto;flex:0 0 auto;width:auto">убрать</button></div><b style="font-size:15px">' + esc(x.q) + '</b>' +
+          '<span style="font-size:14px;line-height:1.5">' + esc(x.a) + '</span>' + (has(x.idea) ? '<span style="font-size:13px;font-style:italic;color:var(--violet)">🎵 ' + esc(x.idea) + '</span>' : '') + '</div>';
+      }).join('') : '<span class="sub">Пока пусто. Открой факт на главной и нажми «♡ Сохранить».</span>');
   } else if (s.type === 'boss') {
     var B = calc().game.boss, hpL = B.hp - B.dmg;
     h = sheetHead('Босс недели') + '<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0"><div style="display:flex;align-items:center;gap:12px"><img src="me-c-ready.png" alt="" style="width:124px;height:auto;image-rendering:pixelated"><span class="disp" style="font-size:22px;font-weight:700;color:var(--pink)">VS</span>' + monsterSvg(B.b.c, 110, B.won) + '</div>' +
@@ -2989,6 +2993,14 @@ var A = {
   },
   factOpen: function () { var n = factSlot().n, op = factsOpened(), f = curFact(n), seen = LS.get('tr_fseen', {}); if (op.indexOf(n) < 0) { op.push(n); LS.set('tr_facts', op); } if (f) { seen[n] = f; LS.set('tr_fseen', seen); } render(); },
   factAll: function () { openSheet('facts', {}); },
+  factRate: function (el) {
+    var n = factSlot().n, f = curFact(n); if (!f) return;
+    var cur = factRate(n), want = cur === el.dataset.v ? '' : el.dataset.v;
+    var r = factRowOf(n), item = { cat: f[0], q: f[1], a: f[2], idea: f[3] || '', src: r ? r.src : 'list' };
+    act(function () { push({ op: 'fact.rate', slot: n, rate: want, item: item }); });
+    if (want === 'like') toast('♥ Сохранено — буду подбирать похожее', true); else if (want === 'dislike') toast('Понял, такое буду давать реже', true);
+  },
+  factUnsave: function (el) { var n = +el.dataset.v; act(function () { push({ op: 'fact.rate', slot: n, rate: '' }); }); renderSheet(); },
   moodTap: function () { toast(mood(calc())[1], true); },
   bossInfo: function () { openSheet('boss', {}); },
   wxRefresh: function () { wxLoad(true); toast('Обновляю погоду', true); },
